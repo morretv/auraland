@@ -48,17 +48,27 @@
 
   /* ---------- Zustand ---------- */
   AL.S = null;
-  AL.neuerZustand = function () {
-    return {
-      version: 1, name: 'Aura', geld: 300, kapitel: 0, karte: 'lindenfurt', tx: 19, ty: 17,
+  AL.neuerZustand = function (soullink) {
+    var z = {
+      version: 2, name: 'Aura', geld: 300, kapitel: 0, karte: 'lindenfurt', tx: 19, ty: 17,
       blick: 'up', seite: 1, team: [], kiste: [], beutel: {},
       orden: [false, false, false, false, false, false, false, false],
       flags: {}, dex: { gesehen: {}, gefangen: {} },
       zeitKapitel: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
       spielzeit: 0, kaempfe: 0, schritte: 0, dialoge: 0,
       notizen: [], log: [], starter: 0, mikaStarter: 2, letztesHeil: { karte: 'lindenfurt', x: 19, y: 17 },
-      items: {}, fertig: false
+      items: {}, fertig: false,
+      // Runde 3: Soul-Link, Koop und Mitlauf-Partner
+      soullink: !!soullink, koop: !!(AL.OPT && AL.OPT.koop), wesenZaehler: 1,
+      seelenband: [], seelenOffen: null,
+      begleiter: { aktiv: true, id: 401 }
     };
+    // Riolu ist von Anfang an dabei – im Soul-Link ist es das erste offene Seelenband.
+    var ri = AL.erschaffeWesen(401, 5);
+    ri.uid = 'w1';
+    z.team.push(ri);
+    if (z.soullink) z.seelenOffen = 'w1';
+    return z;
   };
   AL.standardOptionen = function () {
     return { schwierigkeit: 'normal', heldOriginal: true, effekte: true, textTempo: 'mittel', lautstaerke: 70, musik: true };
@@ -120,6 +130,30 @@
       AL.S = Object.assign(basis, s);
       AL.S.zeitKapitel = Object.assign(basis.zeitKapitel, s.zeitKapitel || {});
       AL.S.dex = Object.assign(basis.dex, s.dex || {});
+      // Riolu gehört von Anfang an zum Team – auch bei älteren Spielständen.
+      if (!AL.S.team.concat(AL.S.kiste).some(function (w) { return w && w.id === 401; })) {
+        var ri = AL.erschaffeWesen(401, 5);
+        ri.uid = 'w' + (++AL.S.wesenZaehler);
+        AL.S.team.unshift(ri);
+        if (AL.S.soullink) AL.S.seelenOffen = AL.S.seelenOffen || ri.uid;
+      }
+      if (!AL.S.begleiter) AL.S.begleiter = { aktiv: true, id: 401 };
+      if (!AL.S.seelenband) AL.S.seelenband = [];
+      var alle = AL.S.team.concat(AL.S.kiste);
+      for (var i = 0; i < alle.length; i++) {
+        if (alle[i] && !alle[i].uid) alle[i].uid = 'w' + (++AL.S.wesenZaehler);
+      }
+      // Bei älteren Soul-Link-Ständen fehlende Paare der Reihe nach bilden.
+      if (AL.S.soullink) {
+        var bekannt = {};
+        for (var b = 0; b < AL.S.seelenband.length; b++) { bekannt[AL.S.seelenband[b][0]] = true; bekannt[AL.S.seelenband[b][1]] = true; }
+        for (var k = 0; k < alle.length; k++) {
+          if (!alle[k] || bekannt[alle[k].uid]) continue;
+          if (!AL.S.seelenOffen) AL.S.seelenOffen = alle[k].uid;
+          else { AL.S.seelenband.push([AL.S.seelenOffen, alle[k].uid]); AL.S.seelenOffen = null; }
+          bekannt[alle[k].uid] = true;
+        }
+      }
       AL.letzterSlot = slot;
       return true;
     } catch (e) { return false; }
@@ -193,8 +227,56 @@
   AL.teamLeben = function () { return AL.S.team.some(function (w) { return w.lp > 0; }); };
   // Fügt ein Wesen ins Team ein; wenn das Team voll ist, in die Truhe.
   AL.gibWesen = function (w) {
-    if (AL.S.team.length < 6) { AL.S.team.push(w); return { ort: 'team', w: w }; }
-    AL.S.kiste.push(w); return { ort: 'truhe', w: w };
+    if (AL.S && !w.uid) { AL.S.wesenZaehler = (AL.S.wesenZaehler || 0) + 1; w.uid = 'w' + AL.S.wesenZaehler; }
+    var ziel;
+    if (AL.S.team.length < 6) { AL.S.team.push(w); ziel = { ort: 'team', w: w }; }
+    else { AL.S.kiste.push(w); ziel = { ort: 'truhe', w: w }; }
+    AL.seelenLinke(w);
+    return ziel;
+  };
+  /* ---------- Soul-Link: Seelenpartner ---------- */
+  // Jedes neue Wesen wird mit dem nächsten neuen Wesen zu einem Seelenpaar verbunden.
+  // Fällt ein Partner in Ohnmacht, fällt sein Seelenpartner ebenfalls.
+  AL.seelenLinke = function (w) {
+    var S = AL.S;
+    if (!S || !S.soullink || !w || !w.uid) return;
+    if (!S.seelenband) S.seelenband = [];
+    for (var i = 0; i < S.seelenband.length; i++) if (S.seelenband[i][0] === w.uid || S.seelenband[i][1] === w.uid) return;
+    if (!S.seelenOffen) { S.seelenOffen = w.uid; return; }
+    if (S.seelenOffen === w.uid) return;
+    S.seelenband.push([S.seelenOffen, w.uid]);
+    S.seelenOffen = null;
+  };
+  AL.seelenPartner = function (w) {
+    var S = AL.S;
+    if (!S || !S.soullink || !w || !w.uid || !S.seelenband) return null;
+    for (var i = 0; i < S.seelenband.length; i++) {
+      var p = S.seelenband[i];
+      if (p[0] !== w.uid && p[1] !== w.uid) continue;
+      var anderer = p[0] === w.uid ? p[1] : p[0];
+      var alle = S.team.concat(S.kiste);
+      for (var k = 0; k < alle.length; k++) if (alle[k] && alle[k].uid === anderer) return alle[k];
+      return null;
+    }
+    return null;
+  };
+  // Wird nach jedem Schaden aufgerufen: fällt der Seelenpartner mit, wird er zurückgegeben.
+  AL.seelenPartnerFallen = function (w) {
+    if (!w || w.lp > 0) return null;
+    var p = AL.seelenPartner(w);
+    if (p && p.lp > 0) { p.lp = 0; p.status = null; p.schlafRunden = 0; return p; }
+    return null;
+  };
+  /* ---------- Grafik-Epochen: Heimat jedes Auramon ---------- */
+  // Jede Epoche (0..4) hat feste Auramon. Sie erscheinen nur, solange der
+  // aktuelle Grafikstil zu ihrer Heimat passt. Riolu ist die Ausnahme: Es ist
+  // als Gen-4-Partner von Anfang an dabei.
+  AL.EPOCHE_NAMEN = ['Gen 1–2', 'Gen 4–5', 'Gen 6', 'Gen 7', 'Gen 8'];
+  AL.wesenHeimat = function (id) {
+    id = Number(id) || 0;
+    if (id === 401) return 1;
+    if (id < 1 || id > 400) return 0;
+    return (id - 1) % 5;
   };
   AL.dexSehen = function (id) { if (AL.S) AL.S.dex.gesehen[id] = true; };
   AL.dexFangen = function (id) { if (AL.S) { AL.S.dex.gesehen[id] = true; AL.S.dex.gefangen[id] = true; } };
@@ -329,7 +411,8 @@
       ctx.fillStyle = 'rgba(10,10,25,0.4)';
       AL._rundung(ctx, x + 12, y + 20, 36, 36, 5); ctx.fill();
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(d.kopf, x + 16, y + 24, 28, 28);
+      // Das Porträt atmet leicht mit
+      ctx.drawImage(d.kopf, x + 16, y + 24 + Math.round(Math.sin((AL.zeit || 0) / 300)), 28, 28);
       ctx.strokeStyle = 'rgba(160,220,240,0.45)'; ctx.lineWidth = 1;
       AL._rundung(ctx, x + 12, y + 20, 36, 36, 5); ctx.stroke();
       ctx.restore();
@@ -647,6 +730,8 @@
       S.orden[b.orden] = true;
       if (AL.AUDIO) AL.AUDIO.sfx('orden');
       AL.toast('Orden erhalten! (' + (b.orden + 1) + '/8)', '#fff3c4');
+      // Neue Grafik-Epoche? Karte sofort neu laden und wachsen lassen.
+      if (AL.stilKartenAktualisieren) AL.stilKartenAktualisieren();
       return;
     }
     if (b.flagge) { AL.setzeFlagge(b.flagge); return; }
@@ -671,14 +756,15 @@
     }
     if (b.starterWahl) {
       var namen = ['Glumanda (Feuer)', 'Froxy (Wasser)', 'Bauz (Pflanze)'];
-      var wahl = await AL.auswahl(namen, { titel: 'Wähle deinen ersten Partner', breite: 250, abbruch: false });
+      var wahl = await AL.auswahl(namen, { titel: 'Wähle deinen neuen Partner', breite: 250, abbruch: false });
       if (wahl < 0) wahl = 0;
       S.starter = wahl + 1;
       var st = AL.erschaffeWesen(S.starter, 5);
-      S.team = [st];
+      // Riolu bleibt im Team – der gewählte Starter kommt dazu.
+      var ziel = AL.gibWesen(st);
       AL.dexFangen(S.starter);
       AL.setzeFlagge('starterGewaehlt');
-      AL.toast(AL.wesenName(st) + ' ist jetzt dein Partner!', '#9fe8ff');
+      AL.toast(AL.wesenName(st) + ' ist jetzt ' + (ziel.ort === 'team' ? 'in deinem Team' : 'in der Truhe') + '!', '#9fe8ff');
       if (AL.AUDIO) AL.AUDIO.sfx('fangenOk');
       return;
     }
@@ -724,6 +810,22 @@
     auswahlZeichnen(ctx);
     abspannZeichnen(ctx);
     if (AL.auraDexZeichnen) AL.auraDexZeichnen(ctx);
+    // Kurzes Banner bei einer neuen Grafik-Epoche (blockiert das Spiel nicht)
+    if (AL.stilBanner && AL.stilInfo) {
+      var sb = AL.stilInfo(AL.stilBanner.stufe);
+      var sdt = AL.zeit - AL.stilBanner.t0;
+      if (sdt > 4600) AL.stilBanner = null;
+      else {
+        var sa = sdt < 300 ? sdt / 300 : sdt > 3900 ? Math.max(0, 1 - (sdt - 3900) / 700) : 1;
+        var bw2 = 348, bh2 = 62, bx2 = 66, by2 = 36;
+        ctx.save(); ctx.globalAlpha = sa;
+        AL.platte(ctx, bx2, by2, bw2, bh2, { oben: '#2d3868', unten: '#171d3c', rand: sb.farbe || '#7fd6e8' });
+        AL.text(ctx, 'NEUE GRAFIK-EPOCHE', 240, by2 + 8, { farbe: '#ffd166', ausricht: 'mitte' });
+        AL.text(ctx, sb.gen + ' · ' + sb.name, 240, by2 + 23, { farbe: sb.farbe || '#fff3c4', groesse: 2, ausricht: 'mitte' });
+        AL.text(ctx, 'Die Karte ist gewachsen! Neuer Stil: ' + sb.kurz, 240, by2 + 45, { farbe: '#cfe4f5', ausricht: 'mitte' });
+        ctx.restore();
+      }
+    }
     // Benachrichtigungen
     var jetzt = AL.zeit;
     AL.toasts = AL.toasts.filter(function (t) { return t.bis > jetzt; });

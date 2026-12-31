@@ -521,18 +521,25 @@
     lyra:      { haut: '#f4c8a4', haar: '#7a3a5a', frisur: 'lang', oben: '#8a5ab8', unten: '#4a3a68', kleid: true, hut: { art: 'blume', farbe: '#f0c86a' }, augen: '#2a2438' },
     timo:      { haut: '#ecc4a0', haar: '#8f929e', frisur: 'kurz', oben: '#3f5f8a', unten: '#2f3f5a', mantel: '#5a7aa8', hut: { art: 'muetze', farbe: '#2f4a6a' }, augen: '#2a2438' },
     mare:      { haut: '#f0c8a2', haar: '#b8542a', frisur: 'dutt', oben: '#2f8a8a', unten: '#3a4a58', schuerze: '#e8d8a8', augen: '#2a2438' },
-    frida:     { haut: '#f0c8a4', haar: '#d8b45a', frisur: 'pony', oben: '#6a8a4a', unten: '#4a4a3a', hut: { art: 'stroh', farbe: '#d8b46a' }, rucksack: '#8a5a34', augen: '#2a2438' }
+    frida:     { haut: '#f0c8a4', haar: '#d8b45a', frisur: 'pony', oben: '#6a8a4a', unten: '#4a4a3a', hut: { art: 'stroh', farbe: '#d8b46a' }, rucksack: '#8a5a34', augen: '#2a2438' },
+    // Der Held ist ein Mensch aus Auraland (Porträt für Gedanken und Dialoge)
+    held:      { haut: '#f4c9a0', haar: '#6a452c', frisur: 'wuschel', oben: '#3a88c8', unten: '#2f3a5c', schal: '#ffd166', rucksack: '#b06a3a', augen: '#2a2438' },
+    // Spieler 2 im lokalen Multiplayer: grüne Jacke, oranger Schal
+    spieler2:  { haut: '#f0c8a2', haar: '#3a2a1a', frisur: 'wuschel', oben: '#2f9a6a', unten: '#2a3a4a', schal: '#ff8a4c', rucksack: '#8a5a34', augen: '#2a2438' }
   };
 
   var figurenCache = {};
-  function figurBild(code, blick, frame) {
-    var key = code + '|' + blick + '|' + frame;
+  // atem: 1 hebt Oberkörper und Kopf um 1 Pixel (Atembild). blinzeln: 1 schließt die Augen.
+  function figurBild(code, blick, frame, atem, blinzeln) {
+    var key = code + '|' + blick + '|' + frame + '|' + (atem ? 1 : 0) + '|' + (blinzeln ? 1 : 0);
     if (figurenCache[key]) return figurenCache[key];
     var R = AL.FIGUREN[code] || AL.FIGUREN.dorf_m;
     var c = document.createElement('canvas'); c.width = 20; c.height = 28;
     var x = c.getContext('2d');
     x.imageSmoothingEnabled = false;
     function p(farbe, a, b, w, h) { x.fillStyle = farbe; x.fillRect(a, b, w == null ? 1 : w, h == null ? 1 : h); }
+    var luft = atem ? 1 : 0;
+    function q(farbe, a, b, w, h) { x.fillStyle = farbe; x.fillRect(a, b - luft, w == null ? 1 : w, h == null ? 1 : h); }
     var dk = '#231a2e';
     var seite = blick === 'left' || blick === 'right';
     var gespiegelt = blick === 'right';
@@ -555,72 +562,76 @@
       p(dk, 5, links + 1, 5, 3); p(dk, 10, rechts + 1, 5, 3);
       p('#4a3a32', 6, links + 1, 3, 2); p('#4a3a32', 11, rechts + 1, 3, 2);
     }
-    // Körper
-    p(dk, 3, 11, 14, 10);
-    p(R.oben, 4, 12, 12, 8);
-    p('rgba(255,255,255,0.18)', 5, 12, 10, 1);
-    if (R.schuerze) { p(R.schuerze, 6, 14, 8, 7); p('rgba(0,0,0,0.12)', 6, 20, 8, 1); }
-    if (R.schal) { p(R.schal, 4, 11, 12, 2); p(R.schal, 9, 13, 2, 5); }
-    if (R.knopf) { p(R.knopf, 9, 14, 2, 2); p(R.knopf, 9, 17, 2, 2); }
+    // Körper (atmet mit)
+    q(dk, 3, 11, 14, 10);
+    q(R.oben, 4, 12, 12, 8);
+    q('rgba(255,255,255,0.18)', 5, 12, 10, 1);
+    if (R.schuerze) { q(R.schuerze, 6, 14, 8, 7); q('rgba(0,0,0,0.12)', 6, 20, 8, 1); }
+    if (R.schal) { q(R.schal, 4, 11, 12, 2); q(R.schal, 9, 13, 2, 5); }
+    if (R.knopf) { q(R.knopf, 9, 14, 2, 2); q(R.knopf, 9, 17, 2, 2); }
     // Arme / Hände
-    p(dk, 1, 12, 3, 8); p(dk, 16, 12, 3, 8);
-    p(R.oben, 2, 12, 2, 5); p(R.oben, 16, 12, 2, 5);
-    p(R.haut, 2, 17, 2, 3); p(R.haut, 16, 17, 2, 3);
-    if (R.stock) { p('#7a5233', 17, 14, 1, 13); p('#5a3b26', 17, 14, 1, 1); }
+    q(dk, 1, 12, 3, 8); q(dk, 16, 12, 3, 8);
+    q(R.oben, 2, 12, 2, 5); q(R.oben, 16, 12, 2, 5);
+    q(R.haut, 2, 17, 2, 3); q(R.haut, 16, 17, 2, 3);
+    if (R.stock) { q('#7a5233', 17, 14, 1, 13); q('#5a3b26', 17, 14, 1, 1); }
     // Kopf
-    p(dk, 4, 2, 12, 11); p(dk, 5, 1, 10, 1);
-    p(R.haut, 5, 3, 10, 9);
+    q(dk, 4, 2, 12, 11); q(dk, 5, 1, 10, 1);
+    q(R.haut, 5, 3, 10, 9);
     // Ohren
-    p(R.haut, 4, 7, 1, 2); p(R.haut, 15, 7, 1, 2);
+    q(R.haut, 4, 7, 1, 2); q(R.haut, 15, 7, 1, 2);
     // Haare
     var h = R.haar;
     if (R.frisur !== 'glatze') {
-      p(h, 5, 2, 10, 3); p(h, 4, 4, 2, 3); p(h, 14, 4, 2, 3);
-      if (R.frisur === 'lang') { p(h, 4, 6, 2, 9); p(h, 14, 6, 2, 9); p(h, 5, 5, 10, 1); }
-      if (R.frisur === 'pony') { p(h, 3, 1, 3, 3); p(h, 5, 0, 3, 2); p(h, 9, 1, 2, 2); p(h, 14, 5, 3, 8); p(h, 16, 9, 2, 6); }
-      if (R.frisur === 'dutt') { p(h, 8, 0, 4, 3); p(h, 9, 0, 2, 1); p(h, 5, 2, 10, 2); }
-      if (R.frisur === 'wuschel') { p(h, 4, 1, 12, 3); p(h, 3, 2, 2, 2); p(h, 15, 2, 2, 2); p(h, 7, 0, 3, 2); }
+      q(h, 5, 2, 10, 3); q(h, 4, 4, 2, 3); q(h, 14, 4, 2, 3);
+      if (R.frisur === 'lang') { q(h, 4, 6, 2, 9); q(h, 14, 6, 2, 9); q(h, 5, 5, 10, 1); }
+      if (R.frisur === 'pony') { q(h, 3, 1, 3, 3); q(h, 5, 0, 3, 2); q(h, 9, 1, 2, 2); q(h, 14, 5, 3, 8); q(h, 16, 9, 2, 6); }
+      if (R.frisur === 'dutt') { q(h, 8, 0, 4, 3); q(h, 9, 0, 2, 1); q(h, 5, 2, 10, 2); }
+      if (R.frisur === 'wuschel') { q(h, 4, 1, 12, 3); q(h, 3, 2, 2, 2); q(h, 15, 2, 2, 2); q(h, 7, 0, 3, 2); }
     }
-    if (R.bart) { p(R.bart, 5, 10, 10, 3); p(R.bart, 6, 13, 8, 2); p(R.haut, 8, 11, 4, 1); }
-    // Gesicht
+    if (R.bart) { q(R.bart, 5, 10, 10, 3); q(R.bart, 6, 13, 8, 2); q(R.haut, 8, 11, 4, 1); }
+    // Gesicht (mit Blinzeln)
     var au = R.augen || '#2a2438';
     if (blick === 'down') {
-      p(au, 7, 7, 2, 2); p(au, 11, 7, 2, 2);
-      p('#ffffff', 7, 7, 1, 1); p('#ffffff', 11, 7, 1, 1);
-      if (!R.bart) p('#b06a5a', 9, 10, 2, 1);
-      p(h, 6, 4, 8, 1);
+      if (blinzeln) { q(au, 7, 8, 2, 1); q(au, 11, 8, 2, 1); }
+      else {
+        q(au, 7, 7, 2, 2); q(au, 11, 7, 2, 2);
+        q('#ffffff', 7, 7, 1, 1); q('#ffffff', 11, 7, 1, 1);
+      }
+      if (!R.bart) q('#b06a5a', 9, 10, 2, 1);
+      q(h, 6, 4, 8, 1);
     } else if (blick === 'up') {
-      p(h, 5, 3, 10, 7); p(h, 4, 5, 12, 5);
+      q(h, 5, 3, 10, 7); q(h, 4, 5, 12, 5);
     } else {
       // Seitenansicht (links; rechts wird gespiegelt)
-      p(au, 7, 7, 2, 2); p('#ffffff', 7, 7, 1, 1);
-      p(R.haut, 5, 9, 1, 1);
-      p(h, 6, 4, 9, 2); p(h, 12, 5, 3, 7);
+      if (blinzeln) q(au, 7, 8, 2, 1);
+      else { q(au, 7, 7, 2, 2); q('#ffffff', 7, 7, 1, 1); }
+      q(R.haut, 5, 9, 1, 1);
+      q(h, 6, 4, 9, 2); q(h, 12, 5, 3, 7);
     }
     if (R.brille) {
-      p('#2a2438', 6, 6, 4, 1); p('#2a2438', 10, 6, 4, 1); p('#bfe9f2', 7, 7, 2, 2); p('#bfe9f2', 11, 7, 2, 2); p('#2a2438', 9, 7, 1, 1);
+      q('#2a2438', 6, 6, 4, 1); q('#2a2438', 10, 6, 4, 1); q('#bfe9f2', 7, 7, 2, 2); q('#bfe9f2', 11, 7, 2, 2); q('#2a2438', 9, 7, 1, 1);
     }
     // Kopfbedeckung
     if (R.hut) {
       var hu = R.hut, f = hu.farbe, art = hu.art;
       if (art === 'kappe') {
-        p(dk, 4, 1, 12, 4); p(f, 5, 1, 10, 3); p(f, 4, 4, 12, 2);
-        if (seite) { p(f, 1, 5, 5, 2); } else { p(f, 4, 5, 12, 2); p('rgba(0,0,0,0.2)', 4, 6, 12, 1); }
+        q(dk, 4, 1, 12, 4); q(f, 5, 1, 10, 3); q(f, 4, 4, 12, 2);
+        if (seite) { q(f, 1, 5, 5, 2); } else { q(f, 4, 5, 12, 2); q('rgba(0,0,0,0.2)', 4, 6, 12, 1); }
       } else if (art === 'muetze') {
-        p(dk, 4, 0, 12, 5); p(f, 5, 1, 10, 3); p(f, 4, 4, 12, 2); p('#ffffff', 9, 0, 2, 1);
+        q(dk, 4, 0, 12, 5); q(f, 5, 1, 10, 3); q(f, 4, 4, 12, 2); q('#ffffff', 9, 0, 2, 1);
       } else if (art === 'kapuze') {
-        p(dk, 3, 0, 14, 12); p(f, 4, 1, 12, 10);
-        if (blick === 'down') { p(R.haut, 6, 4, 8, 7); p(h, 6, 3, 8, 1); }
-        else if (blick === 'up') { p(f, 4, 1, 12, 11); }
-        else { p(R.haut, 6, 4, 5, 7); p(f, 10, 3, 6, 9); }
+        q(dk, 3, 0, 14, 12); q(f, 4, 1, 12, 10);
+        if (blick === 'down') { q(R.haut, 6, 4, 8, 7); q(h, 6, 3, 8, 1); }
+        else if (blick === 'up') { q(f, 4, 1, 12, 11); }
+        else { q(R.haut, 6, 4, 5, 7); q(f, 10, 3, 6, 9); }
       } else if (art === 'helm') {
-        p(dk, 4, 0, 12, 6); p(f, 5, 1, 10, 4); p('rgba(255,255,255,0.35)', 6, 1, 4, 1); p(f, 3, 5, 14, 2); p(dk, 4, 7, 12, 1);
+        q(dk, 4, 0, 12, 6); q(f, 5, 1, 10, 4); q('rgba(255,255,255,0.35)', 6, 1, 4, 1); q(f, 3, 5, 14, 2); q(dk, 4, 7, 12, 1);
       } else if (art === 'stroh') {
-        p(dk, 2, 2, 16, 3); p(f, 3, 2, 14, 2); p(dk, 5, 0, 10, 3); p(f, 6, 1, 8, 2); p('#c98a52', 3, 4, 14, 1);
+        q(dk, 2, 2, 16, 3); q(f, 3, 2, 14, 2); q(dk, 5, 0, 10, 3); q(f, 6, 1, 8, 2); q('#c98a52', 3, 4, 14, 1);
       } else if (art === 'krone') {
-        p(dk, 4, 0, 12, 4); p(f, 5, 1, 2, 3); p(f, 9, 0, 2, 4); p(f, 13, 1, 2, 3); p(f, 5, 3, 10, 1); p('#e0563c', 9, 2, 2, 1);
+        q(dk, 4, 0, 12, 4); q(f, 5, 1, 2, 3); q(f, 9, 0, 2, 4); q(f, 13, 1, 2, 3); q(f, 5, 3, 10, 1); q('#e0563c', 9, 2, 2, 1);
       } else if (art === 'blume') {
-        p('#4fae5a', 14, 0, 3, 3); p(f, 13, 0, 2, 2); p(f, 16, 1, 2, 2); p('#ffd166', 15, 1, 1, 1);
+        q('#4fae5a', 14, 0, 3, 3); q(f, 13, 0, 2, 2); q(f, 16, 1, 2, 2); q('#ffd166', 15, 1, 1, 1);
       }
     }
     figurenCache[key] = c;
@@ -630,17 +641,33 @@
 
   // Zeichnet eine Figur mit Füßen auf (x, y) in Weltkoordinaten.
   // frame: 0 stehen, 1/2 laufen. Schatten als halbtransparente Ellipse.
-  AL.figurZeichnen = function (ctx, code, x, y, blick, frame, schatten) {
+  // Jede Figur lebt: sie atmet, blinzelt, wippt und macht ab und zu einen Schritt auf der Stelle.
+  // opt: {zeit, seed, ruhig}
+  AL.figurZeichnen = function (ctx, code, x, y, blick, frame, schatten, opt) {
+    opt = opt || {};
     var R = AL.FIGUREN[code] || AL.FIGUREN.dorf_m;
     if (schatten !== false) {
       ctx.save(); ctx.fillStyle = 'rgba(15,12,30,0.28)';
       ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 1, 7, 2.6, 0, 0, 6.3); ctx.fill(); ctx.restore();
     }
-    var b = figurBild(code, blick || 'down', frame || 0);
+    var t = opt.zeit != null ? opt.zeit : (AL.zeit || 0);
+    var saat;
+    if (opt.seed != null) saat = ((opt.seed % 997) + 997) % 997 / 997;
+    else saat = Math.abs((code.charCodeAt(0) * 37 + (code.charCodeAt(1) || 0) * 11 + Math.round(x) * 7 + Math.round(y) * 13) % 997) / 997;
+    var atem = Math.sin(t / 560 + saat * 6.283) > -0.15 ? 1 : 0;
+    var blinzeln = ((t + saat * 4000) % (2500 + Math.floor(saat * 900))) < 130;
+    var takt = ((t + saat * 5200) % 4800) / 4800;
+    var fr = frame || 0;
+    var huepf = 0;
+    if (!fr && opt.ruhig !== true) {
+      if (takt > 0.90) fr = Math.floor((t + saat * 1000) / 150) % 2 + 1; // kleiner Schritt auf der Stelle
+      if (takt > 0.965) huepf = -1;
+    }
+    var b = figurBild(code, blick || 'down', fr, atem, blinzeln);
     if (R.klein) {
-      ctx.drawImage(b, Math.round(x) - 8, Math.round(y) - 23, 16, 23);
+      ctx.drawImage(b, Math.round(x) - 8, Math.round(y) - 23 + huepf, 16, 23);
     } else {
-      ctx.drawImage(b, Math.round(x) - 10, Math.round(y) - 27);
+      ctx.drawImage(b, Math.round(x) - 10, Math.round(y) - 27 + huepf);
     }
   };
 
@@ -729,51 +756,289 @@
     })).then(function () { AL.heldGeladen = true; });
   };
 
-  // Zeichnet den Helden mit Füßen auf (x, y).
-  // opt: {laeuft, blick (1 rechts, -1 links), zeit, original, bild, phase}
-  // phase (0..1) ist der Fortschritt des aktuellen Schritts. Then wechseln
-  // sich lauf1 und lauf3 ab; lauf2 ist eine Standpose und gehört nicht in den Laufzyklus.
-  AL.heldZeichnen = function (ctx, x, y, opt) {
-    opt = opt || {};
-    var bildName = opt.bild;
-    if (!bildName) {
-      if (opt.laeuft) {
-        var takt = opt.phase != null ? (opt.phase < 0.5 ? 0 : 1) : (Math.floor((opt.zeit || 0) / 135) % 2);
-        bildName = takt === 0 ? 'lauf1' : 'lauf3';
+  /* ---------- Der Held: ein Mensch aus Auraland (mit Atmen, Laufen und Blinzeln) ---------- */
+  // Gezeichnet wird eine 26×38-Pixel-Figur: blaue Jacke, gelber Schal, braune Haare.
+  // Die Figur atmet (Oberkörper hebt sich), blinzelt, wippt beim Laufen mit dem Kopf
+  // und der Schal weht. Richtungen: down, up, left, right.
+  var heldCache = {};
+  function heldBild(richtung, schritt, atem, blinzeln, schwung) {
+    var key = richtung + '|' + schritt + '|' + (atem ? 1 : 0) + '|' + (blinzeln ? 1 : 0) + '|' + schwung;
+    if (heldCache[key]) return heldCache[key];
+    var c = document.createElement('canvas'); c.width = 26; c.height = 38;
+    var x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    function p(farbe, a, b, w, h) { x.fillStyle = farbe; x.fillRect(a, b, w == null ? 1 : w, h == null ? 1 : h); }
+    var dk = '#1b2138';
+    var haut = '#f4c9a0', hautD = '#d9a47c';
+    var haar = '#6a452c', haarH = '#8f6140', haarD = '#4a2f1e';
+    var jacke = '#3a88c8', jackeH = '#66aee4', jackeD = '#2a64a0';
+    var hose = '#2f3a5c', hoseD = '#232c48';
+    var schuh = '#6a4630', schuhD = '#46301f';
+    var schal = '#ffd166', schalD = '#e0a83a';
+    var hemd = '#f6efdc';
+    var seite = richtung === 'left' || richtung === 'right';
+    var hinten = richtung === 'up';
+    if (richtung === 'left') { x.translate(26, 0); x.scale(-1, 1); }
+    var ruck = atem ? -1 : 0;                       // Atmen
+    var wipp = (schritt === 1 || schritt === 3) ? -1 : 0; // Kopfwippen beim Laufen
+    var dxA = 0, dxB = 0, dyA = 0, dyB = 0, armA = 0, armB = 0;
+    if (schritt >= 0) {
+      if (seite) {
+        dxA = [2, 0, -2, 0][schritt]; dxB = -dxA;
+        dyA = schritt === 1 ? -1 : 0; dyB = schritt === 3 ? -1 : 0;
+        armA = [-1, 0, 1, 0][schritt];
       } else {
-        bildName = 'steh' + (Math.floor((opt.zeit || 0) / 520) % 2 === 0 ? 1 : 2);
+        dxA = [1, 0, -1, 0][schritt]; dxB = -dxA;
+        dyA = schritt === 1 ? -1 : 0; dyB = schritt === 3 ? -1 : 0;
+        armA = [0, -1, 0, 1][schritt]; armB = [0, 1, 0, -1][schritt];
       }
     }
-    var eintrag = AL.HELD_BILDER[bildName];
-    var S = AL.HELD_FAKTOR[bildName] || 1;
-    var K = AL.HELD_K * (opt.groesse || 1);
-    var blick = opt.blick || 1;
-    var fuss = AL.HELD_FUSSLINIE[bildName] || 474;
+    function bein(bx, dx, dy) {
+      p(dk, bx - 1 + dx, 25 + dy, 5, 11);
+      p(hose, bx + dx, 26 + dy, 3, 6);
+      p(hoseD, bx + dx, 30 + dy, 3, 2);
+      p(schuh, bx + dx, 32 + dy, 3, 3);
+      p(schuhD, bx + dx, 34 + dy, 3, 1);
+    }
+    if (seite) {
+      // Rucksack hinten
+      p(dk, 4, 15 + ruck, 6, 10); p('#b06a3a', 5, 16 + ruck, 4, 8); p('#8a4f2a', 5, 19 + ruck, 4, 1);
+      bein(12, dxB, dyB); bein(10, dxA, dyA);
+      // Körper
+      p(dk, 8, 14 + ruck, 10, 13); p(jacke, 9, 15 + ruck, 8, 11);
+      p(jackeH, 10, 15 + ruck, 3, 2); p(jackeD, 9, 24 + ruck, 8, 2);
+      p(hemd, 15, 16 + ruck, 2, 8);
+      // Arm
+      p(dk, 11, 15 + ruck + armA, 4, 10); p(jacke, 12, 16 + ruck + armA, 2, 6); p(haut, 12, 22 + ruck + armA, 2, 2);
+      // Schal
+      p(dk, 9, 13 + ruck, 9, 4); p(schal, 10, 14 + ruck, 7, 2);
+      p(schal, 7 + schwung, 15 + ruck, 3, 5); p(schalD, 7 + schwung, 19 + ruck, 3, 1);
+      // Kopf
+      p(dk, 9, 4 + ruck + wipp, 11, 12); p(haut, 10, 5 + ruck + wipp, 9, 10);
+      p(haut, 19, 9 + ruck + wipp, 1, 2); // Nase
+      // Haare
+      p(haar, 8, 2 + ruck + wipp, 11, 4); p(haar, 7, 3 + ruck + wipp, 2, 3);
+      p(haar, 11, 1 + ruck + wipp, 3, 2); p(haar, 16, 2 + ruck + wipp, 3, 2);
+      p(haar, 8, 6 + ruck + wipp, 3, 7); p(haar, 16, 5 + ruck + wipp, 2, 2);
+      p(haarH, 10, 2 + ruck + wipp, 3, 1);
+      // Gesicht
+      if (blinzeln) p(dk, 15, 9 + ruck + wipp, 2, 1);
+      else { p(dk, 15, 8 + ruck + wipp, 2, 2); p('#ffffff', 15, 8 + ruck + wipp, 1, 1); }
+      p(haarD, 14, 7 + ruck + wipp, 3, 1);
+      p('#b06a5a', 17, 11 + ruck + wipp, 2, 1);
+    } else {
+      // Beine (von vorn oder hinten)
+      bein(8, dxA, dyA); bein(14, dxB, dyB);
+      // Arme (seitlich, leicht nach vorn/hinten schwingend)
+      p(dk, 2, 15 + ruck + armA, 4, 10); p(jacke, 3, 16 + ruck + armA, 2, 6); p(haut, 3, 22 + ruck + armA, 2, 2);
+      p(dk, 20, 15 + ruck + armB, 4, 10); p(jacke, 21, 16 + ruck + armB, 2, 6); p(haut, 21, 22 + ruck + armB, 2, 2);
+      // Körper
+      p(dk, 5, 14 + ruck, 16, 13);
+      p(jacke, 6, 15 + ruck, 14, 11);
+      p(jackeH, 7, 15 + ruck, 5, 2);
+      if (!hinten) {
+        p(hemd, 11, 16 + ruck, 4, 9);
+        p(jackeD, 10, 16 + ruck, 1, 9); p(jackeD, 15, 16 + ruck, 1, 9);
+        p(jackeD, 7, 21 + ruck, 3, 2); p(jackeD, 16, 21 + ruck, 3, 2);
+      } else {
+        // Rucksack von hinten
+        p(dk, 7, 15 + ruck, 12, 11); p('#b06a3a', 8, 16 + ruck, 10, 9);
+        p('#8a4f2a', 8, 19 + ruck, 10, 1); p('#d9a45e', 12, 17 + ruck, 2, 7);
+        p(jackeD, 6, 21 + ruck, 14, 1);
+      }
+      p(jackeD, 6, 24 + ruck, 14, 2);
+      // Schal
+      p(dk, 6, 13 + ruck, 14, 4); p(schal, 7, 14 + ruck, 12, 2);
+      p(schal, 17 + schwung, 15 + ruck, 3, 5); p(schalD, 17 + schwung, 19 + ruck, 3, 1);
+      // Kopf
+      p(dk, 8, 4 + ruck + wipp, 10, 12); p(dk, 7, 6 + ruck + wipp, 12, 7);
+      p(haut, 8, 5 + ruck + wipp, 10, 10); p(haut, 7, 8 + ruck + wipp, 1, 3); p(haut, 18, 8 + ruck + wipp, 1, 3);
+      if (hinten) {
+        // Hinterkopf: nur Haare
+        p(haar, 8, 3 + ruck + wipp, 10, 11); p(haar, 7, 6 + ruck + wipp, 2, 7); p(haar, 17, 6 + ruck + wipp, 2, 7);
+        p(haar, 10, 1 + ruck + wipp, 3, 2); p(haar, 14, 2 + ruck + wipp, 3, 2);
+        p(haarH, 10, 3 + ruck + wipp, 4, 1); p(haarD, 9, 13 + ruck + wipp, 8, 1);
+      } else {
+        // Haare von vorn
+        p(haar, 8, 2 + ruck + wipp, 10, 4);
+        p(haar, 7, 3 + ruck + wipp, 2, 3); p(haar, 17, 3 + ruck + wipp, 2, 3);
+        p(haar, 10, 1 + ruck + wipp, 3, 2); p(haar, 15, 2 + ruck + wipp, 3, 2);
+        p(haar, 8, 5 + ruck + wipp, 2, 3); p(haar, 16, 5 + ruck + wipp, 2, 3);
+        p(haarH, 10, 2 + ruck + wipp, 3, 1);
+        // Gesicht
+        if (blinzeln) { p(dk, 10, 9 + ruck + wipp, 2, 1); p(dk, 14, 9 + ruck + wipp, 2, 1); }
+        else {
+          p(dk, 10, 8 + ruck + wipp, 2, 2); p(dk, 14, 8 + ruck + wipp, 2, 2);
+          p('#ffffff', 10, 8 + ruck + wipp, 1, 1); p('#ffffff', 14, 8 + ruck + wipp, 1, 1);
+        }
+        p(haarD, 10, 7 + ruck + wipp, 2, 1); p(haarD, 14, 7 + ruck + wipp, 2, 1);
+        p('#b06a5a', 12, 11 + ruck + wipp, 2, 1);
+        p(hautD, 11, 13 + ruck + wipp, 4, 1);
+      }
+    }
+    heldCache[key] = c;
+    return c;
+  }
+
+  // Zeichnet den Helden mit Füßen auf (x, y).
+  // opt: {laeuft, blick ('down'|'up'|'left'|'right' oder 1/-1), zeit, groesse, phase}
+  AL.heldZeichnen = function (ctx, x, y, opt) {
+    opt = opt || {};
+    var g = opt.groesse || 1;
+    var t = opt.zeit != null ? opt.zeit : (AL.zeit || 0);
     // Schatten unter den Füßen
     if (opt.schatten !== false) {
       ctx.save(); ctx.fillStyle = 'rgba(15,12,30,0.28)';
-      ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 1, 10 * (opt.groesse || 1), 3.2, 0, 0, 6.3); ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 1, 9 * g, 3.1 * g, 0, 0, 6.3); ctx.fill(); ctx.restore();
     }
-    if (!eintrag) {
-      // Ersatz, falls ein Bild nicht geladen werden konnte (sollte nicht vorkommen)
-      ctx.save(); ctx.fillStyle = '#2f7fc4'; ctx.fillRect(x - 7, y - 30, 14, 30); ctx.restore();
-      return;
+    var blick = opt.blick;
+    var richtung = 'down';
+    if (blick === -1 || blick === 'left') richtung = 'left';
+    else if (blick === 1 || blick === 'right') richtung = 'right';
+    else if (blick === 'up' || blick === 'down') richtung = blick;
+    var atem = Math.floor(t / 620) % 2;
+    var blinzeln = ((t + 700) % 3600) < 130;
+    var schwung = Math.round(Math.sin(t / 360));
+    var schritt = -1;
+    if (opt.laeuft) {
+      var phase = opt.phase != null ? opt.phase : (((t / 560) % 1) + 1) % 1;
+      schritt = Math.floor(phase * 4) % 4;
     }
-    var w = 480 * K * S * 2;      // Bildbreite (Vorlage 960 breit)
-    var h = 294 * K * S * 2;      // Bildhöhe (Vorlage 588 hoch)
-    var fussAbstand = (fuss - 294) * K * S * 2;   // Füße liegen so weit unter der Bildmitte
-    var anker = AL.HELD_ANKER_X[bildName] || 480;
-    var xVersatz = -(anker - 480) * K * S * 2 * 0.5;  // Figurenmitte auf x legen
+    var b = heldBild(richtung, schritt, atem, blinzeln, schwung);
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
-    if (blick < 0) ctx.scale(-1, 1);
-    var original = opt.original !== false;
-    ctx.imageSmoothingEnabled = original;
-    if (original) {
-      ctx.drawImage(eintrag.bild, xVersatz - w / 2, -fussAbstand - h / 2, w, h);
-    } else {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(eintrag.pixel, xVersatz - w / 2, -fussAbstand - h / 2, w, h);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(b, Math.round(x) - 13 * g, Math.round(y) - 35 * g, 26 * g, 38 * g);
+    ctx.restore();
+  };
+
+  /* ---------- Lebendiges Logo für den Titelbildschirm ---------- */
+  var logoBuchstaben = {};
+  function logoBuchstabe(ch, b) {
+    var key = ch + '|' + b;
+    if (logoBuchstaben[key] !== undefined) return logoBuchstaben[key];
+    var def = AL.SCHRIFT[ch];
+    if (!def) { logoBuchstaben[key] = null; return null; }
+    var zeilen = def.split('/');
+    var rand = Math.max(1, Math.round(b * 0.5));
+    var c = document.createElement('canvas');
+    c.width = 5 * b + rand * 2; c.height = 8 * b + rand * 2;
+    var x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    function mal(farbe, versatz, farbeProZeile) {
+      for (var r = 0; r < zeilen.length; r++) {
+        var z = zeilen[r];
+        for (var k = 0; k < 5; k++) {
+          if (z.charAt(k) !== '#') continue;
+          x.fillStyle = farbeProZeile ? farbeProZeile(r) : farbe;
+          x.fillRect(rand + k * b + versatz, rand + r * b + versatz, b, b);
+        }
+      }
+    }
+    // Dunkler Umriss
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (dx || dy) mal('#1a1430', dx * rand, null);
+    // Goldener Verlauf von hell nach orange
+    var farben = ['#fff6c8', '#fff1ae', '#ffe794', '#ffd978', '#ffc85e', '#ffb248', '#f89a36', '#ea822c'];
+    mal(null, 0, function (r) { return farben[Math.min(farben.length - 1, r + 1)]; });
+    // Glanzlicht oben
+    x.globalAlpha = 0.7;
+    for (var r2 = 0; r2 < 2; r2++) {
+      var z2 = zeilen[r2];
+      x.fillStyle = '#ffffff';
+      for (var k2 = 0; k2 < 5; k2++) if (z2.charAt(k2) === '#') x.fillRect(rand + k2 * b, rand + r2 * b, b, Math.max(1, Math.round(b * 0.5)));
+    }
+    x.globalAlpha = 1;
+    logoBuchstaben[key] = c;
+    return c;
+  }
+
+  // Zeichnet das Logo (schwebender Aurakristall, leuchtende, tanzende Buchstaben,
+  // wandernder Glanz und funkelnde Sterne). t ist die Zeit in Millisekunden.
+  AL.logoZeichnen = function (ctx, t, opt) {
+    opt = opt || {};
+    var cx = opt.cx != null ? opt.cx : 240;
+    var cy = opt.cy != null ? opt.cy : 104;
+    var b = opt.skala || 4;
+    var text = 'AURALAND';
+    var schritt = 6 * b;
+    var gesW = text.length * schritt - b;
+    var x0 = Math.round(cx - gesW / 2);
+    var sz = t / 1000;
+    var puls = 0.5 + 0.5 * Math.sin(sz * 2.2);
+    var rand = Math.max(1, Math.round(b * 0.5));
+    // 1. Leuchten hinter dem Logo
+    ctx.save();
+    var g = ctx.createRadialGradient(cx, cy - 16, 8, cx, cy - 16, 150);
+    g.addColorStop(0, 'rgba(255,214,120,' + (0.24 + 0.10 * puls).toFixed(3) + ')');
+    g.addColorStop(0.55, 'rgba(127,214,232,' + (0.12 + 0.06 * puls).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - 170, cy - 110, 340, 190);
+    // langsam schwenkende Lichtstrahlen
+    ctx.translate(cx, cy - 44); ctx.rotate(Math.sin(sz * 0.5) * 0.3);
+    for (var i = 0; i < 10; i++) {
+      ctx.rotate(Math.PI / 5);
+      ctx.fillStyle = i % 2 ? 'rgba(255,236,170,0.05)' : 'rgba(255,236,170,0.10)';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(96, -8); ctx.lineTo(96, 8); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // 2. Der große Aurakristall (schwebt, pulsiert, umkreist von Splittern)
+    var kx = cx, ky = cy - 44 + Math.sin(sz * 2) * 3, kr = 0.92 + 0.08 * puls;
+    ctx.save();
+    ctx.fillStyle = 'rgba(127,230,255,' + (0.16 + 0.12 * puls).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(kx, ky, 30 * kr, 0, 6.3); ctx.fill();
+    for (var sp = 0; sp < 5; sp++) {
+      var wa = sz * (0.9 + sp * 0.13) + sp * 1.3;
+      var sx2 = kx + Math.cos(wa) * (40 + sp * 5);
+      var sy2 = ky + Math.sin(wa) * (13 + sp * 2);
+      ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(sz * 3 + sp));
+      ctx.fillStyle = sp % 2 ? '#9fe8ff' : '#ffe38a';
+      ctx.beginPath(); ctx.moveTo(sx2, sy2 - 4); ctx.lineTo(sx2 + 2.5, sy2); ctx.lineTo(sx2, sy2 + 4); ctx.lineTo(sx2 - 2.5, sy2); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    function kristall(x, y, s) {
+      ctx.fillStyle = '#141a33';
+      ctx.beginPath(); ctx.moveTo(x, y - 27 * s); ctx.lineTo(x + 18 * s, y); ctx.lineTo(x, y + 25 * s); ctx.lineTo(x - 18 * s, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#63d6e8';
+      ctx.beginPath(); ctx.moveTo(x, y - 24 * s); ctx.lineTo(x + 15 * s, y); ctx.lineTo(x, y + 22 * s); ctx.lineTo(x - 15 * s, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#b8f6ff';
+      ctx.beginPath(); ctx.moveTo(x, y - 22 * s); ctx.lineTo(x + 5 * s, y - 4 * s); ctx.lineTo(x - 3 * s, y + 2 * s); ctx.lineTo(x - 8 * s, y - 5 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3b8fb0';
+      ctx.beginPath(); ctx.moveTo(x + 5 * s, y); ctx.lineTo(x + 15 * s, y); ctx.lineTo(x, y + 22 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff6c8';
+      ctx.fillRect(x - 4 * s, y - 12 * s, 2 * s, 2 * s);
+    }
+    kristall(kx, ky, kr);
+    ctx.restore();
+    // 3. Buchstaben: tanzen leicht, Glanz wandert durch
+    var glanzPos = ((sz * 0.5) % 1.6) - 0.3;
+    ctx.save();
+    for (var li = 0; li < text.length; li++) {
+      var lb = logoBuchstabe(text.charAt(li), b);
+      if (!lb) continue;
+      var huepf = Math.sin(sz * 2.6 + li * 0.55) * 2.2;
+      var wx = x0 + li * schritt + Math.sin(sz * 1.1 + li * 0.8) * 0.8;
+      var wy = cy + huepf;
+      // weicher Schatten
+      ctx.fillStyle = 'rgba(10,10,28,0.4)';
+      ctx.fillRect(Math.round(wx) + 2, Math.round(wy) + 5, 5 * b, 7 * b);
+      ctx.drawImage(lb, Math.round(wx) - rand, Math.round(wy) - rand);
+      var pos = (wx + 2.5 * b - x0) / gesW;
+      var d = Math.abs(pos - glanzPos);
+      if (d < 0.09) {
+        ctx.save();
+        ctx.globalAlpha = (1 - d / 0.09) * 0.7;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(lb, Math.round(wx) - rand, Math.round(wy) - rand);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+    // 4. Funkelnde Sterne um den Schriftzug
+    ctx.save();
+    for (var st = 0; st < 9; st++) {
+      var sx3 = cx - gesW / 2 - 14 + ((st * 71 + Math.sin(sz * 0.7 + st * 1.3) * 26 + 700) % (gesW + 28));
+      var sy3 = cy - 6 + Math.sin(sz * 1.9 + st * 1.7) * 18;
+      ctx.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(sz * 3.1 + st * 1.3));
+      ctx.fillStyle = st % 3 === 0 ? '#ffe38a' : '#ffffff';
+      ctx.fillRect(Math.round(sx3) - 2, Math.round(sy3), 5, 1);
+      ctx.fillRect(Math.round(sx3), Math.round(sy3) - 2, 1, 5);
     }
     ctx.restore();
   };

@@ -12,11 +12,17 @@
       return a.name + ' (' + (t ? AL.TYP_NAMEN[t.typ] : '?') + ', ' + a.pp + '/' + a.max + ' KP)';
     }).join(', ');
     var fehlt = AL.epBenoetigt(w.lv) - w.ep;
+    var zusatz = '';
+    if (AL.S && AL.S.soullink) {
+      var sp = AL.seelenPartner ? AL.seelenPartner(w) : null;
+      zusatz = '\nSeelenband: ' + (sp ? AL.wesenName(sp) + ' (Lv ' + sp.lv + ')' : 'noch offen – wartet auf das nächste Wesen');
+    }
+    if (AL.wesenHeimat) zusatz += '\nHeimat-Epoche: ' + AL.EPOCHE_NAMEN[AL.wesenHeimat(w.id)] + (w.id === 401 ? ' (Riolu-Ausnahme als Startpartner)' : '');
     return dat.name + ' · Lv ' + w.lv + '\n' +
       'Typ: ' + typen + '   KP ' + w.lp + '/' + w.maxlp + (w.status ? '   ' + AL.STATUS_NAMEN[w.status] : '') + '\n' +
       'Angriff ' + w.ang + ' · Verteidigung ' + w.ver + ' · Initiative ' + w.ini + ' · EP bis Level-up: ' + Math.max(0, fehlt) + '\n' +
       'Attacken: ' + atk + '\n' +
-      'Auradex: ' + dat.dex;
+      'Auradex: ' + dat.dex + zusatz;
   }
 
   /* ---------- Team ---------- */
@@ -24,16 +30,34 @@
     for (;;) {
       var S = AL.S;
       var texte = S.team.map(function (w) {
-        return { text: AL.wesenName(w) + ' Lv' + w.lv + '  KP ' + w.lp + '/' + w.maxlp + (w.status ? ' ' + AL.STATUS_NAMEN[w.status] : '') + (w.lp <= 0 ? ' (erschöpft)' : '') };
+        var herz = '';
+        if (S.soullink && AL.seelenPartner) { var sp = AL.seelenPartner(w); if (sp) herz = ' ♥' + AL.wesenName(sp); }
+        return { text: AL.wesenName(w) + ' Lv' + w.lv + '  KP ' + w.lp + '/' + w.maxlp + (w.status ? ' ' + AL.STATUS_NAMEN[w.status] : '') + (w.lp <= 0 ? ' (erschöpft)' : '') + herz };
       });
       if (!texte.length) {
         await AL.erzaehlen('Du hast noch kein Auramon in deinem Team.');
         return;
       }
+      var begName = (S.begleiter && S.begleiter.aktiv !== false) ? AL.WESEN[((S.begleiter && S.begleiter.id) || 401) - 1].name : 'aus';
+      texte.push({ text: 'Mitlauf-Partner: ' + begName, begleiter: true });
       texte.push({ text: 'Truhe (' + S.kiste.length + ' Auramon)' , truhe: true });
       texte.push({ text: 'Zurück', zurueck: true });
-      var wahl = await AL.auswahl(texte, { titel: 'Team (' + S.team.length + '/6)', x: 80, y: 40, w: 320, abbruch: true });
+      var wahl = await AL.auswahl(texte, { titel: 'Team (' + S.team.length + '/6)' + (S.soullink ? ' · Soul-Link' : ''), x: 80, y: 30, w: 330, abbruch: true });
       if (wahl < 0 || texte[wahl].zurueck) return;
+      if (texte[wahl].begleiter) {
+        // Mitlauf-Partner wählen: alle Team-Mitglieder oder ausschalten.
+        var ble = S.team.map(function (w) { return { text: AL.wesenName(w) + ' Lv' + w.lv + ((S.begleiter && S.begleiter.id === w.id && S.begleiter.aktiv !== false) ? '  (läuft mit)' : ''), id: w.id }; });
+        ble.push({ text: 'Kein Begleiter', id: 0 });
+        ble.push({ text: 'Zurück', id: -1 });
+        var bw = await AL.auswahl(ble, { titel: 'Wer soll neben dir herlaufen?', x: 110, y: 60, w: 260, abbruch: true });
+        if (bw >= 0 && ble[bw].id >= 0) {
+          if (ble[bw].id === 0) { S.begleiter = { aktiv: false, id: 401 }; AL.toast('Dein Partner läuft jetzt nicht mehr mit.', '#9fb4cc'); }
+          else { S.begleiter = { aktiv: true, id: ble[bw].id }; AL.toast(AL.WESEN[ble[bw].id - 1].name + ' läuft ab jetzt neben dir her!', '#9fe8ff'); }
+          if (AL.begleiterAktualisieren) AL.begleiterAktualisieren();
+          if (AL.AUDIO) AL.AUDIO.sfx('bestaetigen');
+        }
+        continue;
+      }
       if (texte[wahl].truhe) { await truheMenue(); continue; }
       var w = S.team[wahl];
       var unter = ['Info anzeigen', 'Als erstes setzen', 'Mit Truhen-Auramon tauschen', 'Zurück'];
@@ -375,21 +399,26 @@
       var tempo = { langsam: 'Langsam', mittel: 'Mittel', schnell: 'Schnell' }[O.textTempo];
       var texte = [
         { text: 'Schwierigkeit: ' + schw, art: 'schw' },
-        { text: 'Held im Original anzeigen: ' + (O.heldOriginal !== false ? 'An' : 'Aus'), art: 'held' },
         { text: 'Effekte (Partikel, Tageszeit): ' + (O.effekte !== false ? 'An' : 'Aus'), art: 'effekt' },
         { text: 'Texttempo: ' + tempo, art: 'tempo' },
         { text: 'Musik: ' + (O.musik !== false ? 'An' : 'Aus'), art: 'musik' },
         { text: 'Lautstärke: ' + O.lautstaerke + ' %', art: 'laut' },
+        { text: 'Multiplayer (2 Spieler): ' + (O.koop ? 'An' : 'Aus'), art: 'koop' },
         { text: 'Zurück', art: 'zu' }
       ];
-      var wahl = await AL.auswahl(texte, { titel: 'Optionen', x: 70, y: 28, w: 340, abbruch: true });
+      var wahl = await AL.auswahl(texte, { titel: 'Optionen', x: 60, y: 24, w: 360, abbruch: true });
       if (wahl < 0 || texte[wahl].art === 'zu') break;
       var art = texte[wahl].art;
       if (art === 'schw') {
         var liste = ['gemuetlich', 'normal', 'fordernd'];
         O.schwierigkeit = liste[(liste.indexOf(O.schwierigkeit) + 1) % 3];
         AL.toast('Schwierigkeit: ' + { gemuetlich: 'Gemütlich (Gegner 25 % schwächer, mehr EP)', normal: 'Normal', fordernd: 'Fordernd (klügere Gegner)' }[O.schwierigkeit], '#ffd166');
-      } else if (art === 'held') O.heldOriginal = O.heldOriginal === false;
+      } else if (art === 'koop') {
+        O.koop = !O.koop;
+        if (AL.S) AL.S.koop = !!O.koop;
+        if (AL.spieler2Aktualisieren) AL.spieler2Aktualisieren();
+        AL.toast(O.koop ? 'Spieler 2 ist dabei: Pfeiltasten + Enter. Spieler 1: WASD + E.' : 'Multiplayer aus.', '#9fe8ff');
+      }
       else if (art === 'effekt') O.effekte = O.effekte === false;
       else if (art === 'tempo') { var tl = ['langsam', 'mittel', 'schnell']; O.textTempo = tl[(tl.indexOf(O.textTempo) + 1) % 3]; }
       else if (art === 'musik') { O.musik = O.musik === false; }
@@ -439,10 +468,10 @@
   /* ---------- Hilfe ---------- */
   function hilfeZielText() {
     var S = AL.S, f = S.flags || {};
-    if (f.finale_besiegt) return 'Du hast Veyr besiegt und die Kristalle entzündet. Auraland leuchtet wieder! Du kannst weiter Auramon fangen, den Auradex füllen und Geheimnisse suchen: vier Aura-Tafeln, drei Wächter, das Lied der Kristalle und die 400 Auramon.';
+    if (f.finale_besiegt) return 'Du hast Veyr besiegt und die Kristalle entzündet. Auraland leuchtet wieder! Jetzt warten die Nebenkampagne „Der Klang der vier Tafeln“ auf dem Kristallmarkt, Revanchekämpfe, drei Mika-Duelle, die 400 Auramon und viele Geheimnisse.';
     if (f.k8_boss_besiegt) return 'Alle acht Orden sind beisammen. Geh in Himmelsstadt zum Himmelsturm und stelle dich oben Veyr.';
     if (S.kapitel <= 0) {
-      if (!f.starter_gewaehlt) return 'Sprich in Lindenfurt auf dem Dorfplatz mit Professor Quirin. Er gibt dir dein erstes Auramon: Glumanda (Feuer), Froxy (Wasser) oder Bauz (Pflanze).';
+      if (!f.starter_gewaehlt) return 'Sprich in Lindenfurt auf dem Dorfplatz mit Professor Quirin. Dein Riolu ist von Anfang an an deiner Seite. Bei Quirin wählst du zusätzlich einen Startpartner: Glumanda (Feuer), Froxy (Wasser) oder Bauz (Pflanze).';
       if (!f.mika1_besiegt) return 'Mika wartet auf dem Dorfplatz in Lindenfurt auf einen ersten Kampf. Danach geht es nach Osten in den Blütenhain. Dort lockt die Arena in Sonnenwacht.';
       return 'Geh östlich von Lindenfurt in den Blütenhain. Der Weg nach Sonnenwacht ist von einem Kristalltor versperrt. Finde den Kristallschalter im hohen Gras nördlich des Weges, dann geh durch das Tor und fordere Arenaleiterin Flora heraus.';
     }
@@ -469,15 +498,19 @@
   }
   AL.hilfeMenue = async function () {
     for (;;) {
-      var eintraege = ['Mein Ziel gerade', 'Tipp für diese Gegend', 'Kämpfe und Fangen', 'Auramon und Auradex', 'Geheimnisse', 'Steuerung', 'Zurück'];
-      var wahl = await AL.auswahl(eintraege, { titel: 'Hilfe – was nun?', x: 150, y: 42, w: 180, abbruch: true });
+      var eintraege = ['Mein Ziel gerade', 'Tipp für diese Gegend', 'Kämpfe und Fangen', 'Auramon und Auradex', 'Grafik-Epochen & Kartenwachstum', 'Nebenkampagne & Klang der vier Tafeln', 'Soul-Link & Mitlauf-Partner', 'Multiplayer (2 Spieler)', 'Geheimnisse', 'Steuerung', 'Zurück'];
+      var wahl = await AL.auswahl(eintraege, { titel: 'Hilfe – was nun?', x: 120, y: 26, w: 240, abbruch: true });
       if (wahl < 0 || wahl === eintraege.length - 1) return;
       if (wahl === 0) await AL.sag(null, hilfeZielText());
       else if (wahl === 1) await AL.sag(null, hilfeTippText());
       else if (wahl === 2) await AL.sag(null, 'Im Kampf wählst du mit den Pfeiltasten: Kampf für eine Attacke, Team zum Wechseln, Beutel für Tränke und Fangkristalle, Flucht für wilde Kämpfe. Jede Attacke hat einen Typ. Ein Typvorteil macht mehr Schaden, ein Nachteil weniger. Bei einer Niederlage verlierst du nur Münzen, keine Auramon.');
-      else if (wahl === 3) await AL.sag(null, 'Dein Team fasst bis zu sechs Auramon. Weitere Auramon landen in der Truhe im Team-Menü. Im Auradex siehst du nach dem Fangen alle Daten: Größe, Gewicht, Werte, Entwicklung, Fundort, Attacken und Text. Noch nicht gefangene Auramon zeigen nur Name und Typ oder eine Silhouette.');
-      else if (wahl === 4) await AL.sag(null, 'Es gibt vier alte Aura-Tafeln in der Welt und drei legendäre Wächter an geheimen Orten. Menschen in den Städten geben Hinweise. Sängerin Lyra in Sonnenwacht kennt das Lied der Kristalle: Ihre Strophen findest du in Windau, Möwenhafen und Frostpass.');
-      else if (wahl === 5) await AL.sag(null, 'Laufen: Pfeiltasten oder W A S D. Rennen: Shift halten. Bestätigen und Reden: Enter, Leertaste, E oder Z. Zurück: Esc oder X. Pausenmenü: Tab oder M. Im Pausenmenü findest du auch diese Hilfe.');
+      else if (wahl === 3) await AL.sag(null, 'Dein Team fasst bis zu sechs Auramon. Weitere Auramon landen in der Truhe im Team-Menü. Im Auradex siehst du nach dem Fangen alle Daten: Größe, Gewicht, Werte, Entwicklung, Fundort, Attacken und Text. Jedes Auramon hat eine Heimat-Epoche und erscheint nur im Wildwuchs, wenn der aktuelle Grafikstil zu ihr passt.');
+      else if (wahl === 4) await AL.sag(null, 'Der Grafikstil wechselt mit deinen Orden: Bis zum 1. Orden Gen 1–2 (Game-Boy-Grün), bei 1–2 Orden Gen 4–5 (DS), bei 3 Orden Gen 6 (3DS-Glanz), bei 4–6 Orden Gen 7 (Sonnenlicht) und ab 7 Orden Gen 8 (HD-Kristall). Nach jedem Epochenwechsel wächst die Karte rechts und unten. Bisher unerreichbare Flächen, hohes Gras und neue Gegenstände kommen hinzu.');
+      else if (wahl === 5) await AL.sag(null, 'Auf dem Kristallmarkt bei Lindenfurt beginnt die optionale Nebenkampagne „Der Klang der vier Tafeln“. Mara und Selma schicken dich in sechs neue Gebiete: Sternenwald, Spiegelsee, Vergessene Küste, Uhrental, Wolkenkloster und zurück zum Markt. Dort warten neue Trainer, drei Mika-Kämpfe und Revanchen gegen alle acht Arenaleiter.');
+      else if (wahl === 6) await AL.sag(null, 'Soul-Link: Jedes neue Auramon bildet mit dem nächsten ein Seelenpaar. Fällt einer in Ohnmacht, fällt sein Partner ebenfalls. Jede Art darf nur einmal gefangen werden. Im Team-Menü siehst du die Paare mit ♥. Deinen Mitlauf-Partner wählst du im Team-Menü unter „Mitlauf-Partner“; Riolu läuft von Anfang an neben dir her.');
+      else if (wahl === 7) await AL.sag(null, 'Lokaler Multiplayer: Schalte ihn im Titelbildschirm oder in den Optionen an. Spieler 1 läuft mit W A S D und redet mit E (Rennen: Shift). Spieler 2 läuft mit den Pfeiltasten und redet mit Enter. Beide bewegen sich gleichzeitig, sammeln Gegenstände ein und sprechen mit Figuren. Im Kampf kann Spieler 2 einmal pro Kampf mit einer Partner-Aura helfen.');
+      else if (wahl === 8) await AL.sag(null, 'Es gibt vier alte Aura-Tafeln in der Welt und drei legendäre Wächter an geheimen Orten. Menschen in den Städten geben Hinweise. Sängerin Lyra in Sonnenwacht kennt das Lied der Kristalle: Ihre Strophen findest du in Windau, Möwenhafen und Frostpass.');
+      else if (wahl === 9) await AL.sag(null, 'Laufen: Pfeiltasten oder W A S D. Rennen: Shift halten. Bestätigen und Reden: Enter, Leertaste, E oder Z. Zurück: Esc oder X. Pausenmenü: Tab oder M. Im Koop: Spieler 1 mit WASD + E, Spieler 2 mit Pfeiltasten + Enter. Im Pausenmenü findest du auch diese Hilfe.');
     }
   };
 

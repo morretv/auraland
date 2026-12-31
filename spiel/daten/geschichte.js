@@ -62,7 +62,7 @@ AL.SKRIPTE = {
 'prolog_ankunft': [
   {effekt: 'blitz'},
   {text: 'Die Nacht vor dem Aurafest. Über Lindenfurt flackert der große Dorfkristall wie eine Kerze im Wind.'},
-  {denken: 'Er war doch eben noch so hell...'},
+  {denken: 'Er war doch eben noch so hell... Riolu schmiegt sich ängstlich an mein Bein.'},
   {sprich: 'dorf', text: 'Der Kristall! Morgen ist das Aurafest, und er spielt verrückt!'},
   {sprich: 'dorf', text: 'Bei meiner Nachbarin ist die Milch sauer geworden. Und die Kinder streiten sich um jeden Stock!'},
   {text: 'Am nächsten Morgen liegt auf dem Dorfplatz eine graue Feder. Sie ist weich und seltsam kalt.'},
@@ -83,7 +83,7 @@ AL.SKRIPTE = {
     {sprich: 'oda', text: 'Einen Kristall allein kann man wieder entzünden. Aber alle auf einmal? Das schafft nur der Himmelsturm.'},
     {sprich: 'oda', text: 'Sein Tor öffnet sich für jemanden, der die acht Orden der Arenen trägt. Jeder Orden enthält einen Splitter des ersten Kristalls.'},
     {denken: 'Acht Arenen. Acht Orden. Das ist eine ziemliche Reise.'},
-    {sprich: 'oda', text: 'Quirin hat drei junge Auramon in Pflege. Such dir eines aus. Und dann zeig ihnen, was du kannst.'},
+    {sprich: 'oda', text: 'Quirin hat drei junge Auramon in Pflege. Such dir eines aus. Dein Riolu bleibt natürlich an deiner Seite – ihr seid doch schon immer ein Team, seit du ihn als winziges Baby bekommen hast.'},
     {sprich: 'oda', text: 'Ach, und die graue Feder? Die gehört zu keiner Kreatur, die ich kenne. Das gefällt mir nicht.'},
     {held: 'ruhe'},
     {flagge: 'oda_erklaert'}
@@ -95,11 +95,12 @@ AL.SKRIPTE = {
     {sprich: 'quirin', text: 'Ah, du bist es! Denk an meinen Auradex: Jedes Auramon, das du siehst oder fängst, wird eingetragen. Für die Wissenschaft!'}
   ], sonst: [
     {sprich: 'quirin', text: 'Ah! Morgen! Äh... Moment. Wo ist mein Stift? Egal. Du bist wegen eines Startpartners hier, richtig?'},
-    {sprich: 'quirin', text: 'Ich habe drei junge Auramon großgezogen. Alle drei sind mutig, neugierig und ein bisschen hungrig.'},
+    {sprich: 'quirin', text: 'Dein Riolu ist ja schon an deiner Seite. Du hast ihn als winziges Baby bekommen, und jetzt ist er ein mutiger kleiner Partner.'},
+    {sprich: 'quirin', text: 'Ich habe drei junge Auramon großgezogen. Such dir eines davon aus – dann reist du mit Riolu und einem neuen Freund.'},
     {sprich: 'quirin', text: 'Glumanda ist ein kleines Feuermolch-Auramon mit Flammenschweif. Froxy ein Wasserfrosch mit großen gelben Augen. Bauz ein rundes Pflanzenküken mit grüner Blattschleife.'},
-    {sprich: 'quirin', text: 'Wähle weise. Dein Partner bleibt an deiner Seite, solange du es willst.'},
+    {sprich: 'quirin', text: 'Wähle weise. Dein neuer Partner bleibt an deiner Seite, solange du es willst.'},
     {starterWahl: true},
-    {denken: 'Mein erster Partner!'},
+    {denken: 'Riolu und mein neuer Partner! Zusammen sind wir stark.'},
     {held: 'freude'},
     {sprich: 'quirin', text: 'Hervorragend! Hier sind zehn Fangkristalle und drei Heiltränke. Schwache wilde Auramon lassen sich leichter fangen.'},
     {geben: {gegenstand: 'Fangkristall', anzahl: 10}},

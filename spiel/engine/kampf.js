@@ -58,7 +58,7 @@
     return out;
   }
 
-  var AURA_TEXT = { schlag: 'Schlag', kugel: 'Aurakugel' };
+  var AURA_TEXT = { schlag: 'Schlag', kugel: 'Aurakugel', p2: 'Partner-Aura' };
 
   /* ---------- Hauptfunktion ---------- */
   AL.kampf = async function (konfig) {
@@ -80,6 +80,7 @@
       anim: null, zahlen: [], shake: 0, flashBis: 0,
       hpIch: 1, hpEr: 1, letzteZeit: AL.zeit,
       gegnerPotion: AL.OPT.schwierigkeit === 'fordernd' && art !== 'wild' ? (art === 'arena' || art === 'boss' ? 2 : 1) : 0,
+      p2Hilfe: !!AL.OPT.koop,
       nachricht: ''
     };
     AL.KAMPF = K;
@@ -156,6 +157,7 @@
         statusSchaden(w, K.feldIch, 'ich');
         if (AL.AUDIO) AL.AUDIO.sfx('schwach');
         await pause(350);
+        await seelenFolge(w, 'ich');
       }
       w = aktEr();
       if (w.lp > 0 && (w.status === 'brand' || w.status === 'gift')) {
@@ -163,7 +165,19 @@
         statusSchaden(w, K.feldEr, 'er');
         if (AL.AUDIO) AL.AUDIO.sfx('schwach');
         await pause(350);
+        await seelenFolge(w, 'er');
       }
+    }
+    // Soul-Link: Fällt ein Wesen in Ohnmacht, fällt sein Seelenpartner ebenfalls.
+    async function seelenFolge(w, seite) {
+      if (!w || w.lp > 0 || !AL.seelenPartnerFallen) return;
+      var partner = AL.seelenPartnerFallen(w);
+      if (!partner) return;
+      await meldung('Seelenband! ' + AL.wesenName(partner) + ' fällt mit ' + AL.wesenName(w) + ' in Ohnmacht!', 1250);
+      if (AL.AUDIO) AL.AUDIO.sfx('schwach');
+      if (partner === aktIch()) K.hpIch = 0;
+      if (partner === aktEr()) { K.hpEr = 0; partner.lp = 0; }
+      void seite;
     }
 
     /* ---------- Angriff ausführen ---------- */
@@ -205,6 +219,7 @@
       K.zahlen.push({ wert: schadenWert, seite: zielSeite, t0: AL.zeit, farbe: eff > 1.5 ? '#ffe066' : eff < 0.75 ? '#b8c4d8' : '#ffffff' });
       if (AL.AUDIO) AL.AUDIO.sfx('treffer');
       await pause(520);
+      if (ziel.lp <= 0) await seelenFolge(ziel, zielSeite);
       if (ef1(eff)) { /* Platzhalter, damit die Struktur klar bleibt */ }
     }
     function ef1(x) { return x > 1.5; }
@@ -231,7 +246,8 @@
         if (eintrag) eintrag.pp = Math.max(0, eintrag.pp - 1);
       }
 
-      await meldung((seite === 'ich' ? (opt.aura ? 'Der Held setzt ' : '') : '') + (seite === 'er' ? AL.wesenName(angreifer) + ' setzt ' : '') + anzeigeName + (opt.aura && seite === 'ich' ? ' ein!' : ' ein!'), 700);
+      if (opt.aura && name === 'p2') await meldung('Spieler 2 hilft mit einer Partner-Aura!', 750);
+      else await meldung((seite === 'ich' ? (opt.aura ? 'Der Held setzt ' : '') : '') + (seite === 'er' ? AL.wesenName(angreifer) + ' setzt ' : '') + anzeigeName + (opt.aura && seite === 'ich' ? ' ein!' : ' ein!'), 700);
 
       // Genauigkeit
       if (atk.genau && Math.random() * 100 >= atk.genau) {
@@ -247,7 +263,7 @@
       if (opt.aura) {
         // Heldenangriff: fester Schaden, keine Typentabelle
         var orden = AL.S.orden.filter(Boolean).length;
-        var basis = name === 'kugel' ? 32 + 7 * orden : 22 + 5 * orden;
+        var basis = name === 'kugel' ? 32 + 7 * orden : name === 'p2' ? 30 + 6 * orden : 22 + 5 * orden;
         var dmgA = Math.max(1, Math.floor(basis * (0.9 + Math.random() * 0.2)));
         K.anim = { art: 'aura', seite: seite, t0: AL.zeit, dauer: 520, name: name };
         await pause(260, true);
@@ -554,6 +570,7 @@
           { text: 'Beutel', art: 'unter', wert: 'beutel' },
           { text: 'Flucht', art: 'unter', wert: 'flucht', gesperrt: K.art !== 'wild' }
         ];
+        if (AL.OPT.koop) haupt.push({ text: K.p2Hilfe ? 'P2 hilft' : 'P2 (bereit)', art: 'unter', wert: 'p2' });
         var wahl = await bMenue(haupt, { titel: 'Was soll ' + AL.wesenName(w) + ' tun?', spalten: 2, abbruch: false, haupt: true });
         if (wahl < 0) continue;
         var artWahl = haupt[wahl].wert;
@@ -594,7 +611,11 @@
           var name = await beutelWaehlen();
           if (!name) continue;
           if (name === 'Fangkristall') {
-            if (!K.fangbar) { await meldung('Fangkristalle wirken nur bei wilden Auramon!', 850); continue; }
+            if (!K.fangbar) {
+              var schonGefangen = K.art === 'wild' && AL.S.soullink && AL.S.dex.gefangen[aktEr().id];
+              await meldung(schonGefangen ? 'Soul-Link: Diese Art hast du schon gefangen!' : 'Fangkristalle wirken nur bei wilden Auramon!', 950);
+              continue;
+            }
             return { art: 'fangen' };
           }
           var g = AL.GEGENSTAENDE[name];
@@ -629,6 +650,11 @@
             return { art: 'item' };
           }
           continue;
+        }
+        if (artWahl === 'p2') {
+          if (!K.p2Hilfe) { await meldung('Spieler 2 hat in diesem Kampf schon geholfen!', 800); continue; }
+          K.p2Hilfe = false;
+          return { art: 'attacke', name: 'p2', aura: true };
         }
         if (artWahl === 'flucht') {
           if (K.art !== 'wild') { await meldung('Aus einem Trainer-Kampf kann man nicht fliehen!', 850); continue; }

@@ -809,6 +809,17 @@
     });
   })();
 
+  // Riolu – fester Begleiter des Helden von Anfang an (ID 401, außerhalb des Auradex)
+  AL.WESEN.push({
+    id: 401, name: 'Riolu', typ: ['fels'],
+    stats: { lp: 52, ang: 60, ver: 46, ini: 60 }, fangrate: 45, ep: 64,
+    lernt: [[1, 'Steinschlag'], [5, 'Kieselkante'], [9, 'Panzerhaut'], [15, 'Geröllwalze'], [23, 'Felssturz'], [34, 'Bergschlag']],
+    dex: 'Ein kleines Aura-Welpen-Auramon mit blauem Fell und einer dunklen Maske. Es spürt die Aura seiner Freunde und bleibt immer an ihrer Seite.',
+    fundort: 'Begleiter des Helden von Anfang an',
+    kategorie: 'Aura-Welpen-Auramon', groesseText: '0,7 m', gewichtText: '20,2 kg', heimat: 1, stufe: 0,
+    rezept: { form: 'riolu', groesse: [11, 11], farbe: '#3f86d8', farbe2: '#1e2a44', farbe3: '#f2e6c4', bauch: '#f2e6c4', kopf: 5.4, schweif: { art: 'busch', farbe: '#1e2a44' }, augen: 'gross', augenFarbe: '#d83a3a', mund: 'laecheln' }
+  });
+
   // Lookup-Tabelle: ID -> Wesen
   AL.WESEN_VON_ID = {};
   AL.WESEN.forEach(function (w) { AL.WESEN_VON_ID[w.id] = w; });
@@ -1189,10 +1200,42 @@
     z.E(cx, by, rx * 0.14, ry * 0.16, r.farbe2);
   }
 
+  // --- Riolu: kleiner Aura-Welpe (fester Begleiter des Helden) ----------------
+  function formRiolu(z, r, info) {
+    var cx = 16, cy = 21.6, rx = 5.2, ry = 5.4;
+    var kopfR = r.kopf || 5.4;
+    var hx = 16, hy = 12.4;
+    info.cx = cx; info.cy = cy; info.rx = rx; info.ry = ry;
+    info.fx = hx; info.fy = hy; info.fr = kopfR * 0.9; info.kopfR = kopfR;
+    info.oben = hy - kopfR + 0.5;
+    var blau = r.farbe, dunkel = r.farbe2, bauch = r.bauch || '#f2e6c4';
+    // Füße
+    z.E(cx - rx * 0.55, 28.3, rx * 0.42, 1.8, dunkel);
+    z.E(cx + rx * 0.55, 28.3, rx * 0.42, 1.8, dunkel);
+    // Beine
+    z.E(cx - rx * 0.42, cy + ry * 0.72, 1.7, 2.6, blau);
+    z.E(cx + rx * 0.42, cy + ry * 0.72, 1.7, 2.6, blau);
+    // Arme
+    z.E(cx - rx - 0.7, cy + 0.3, 2.1, 1.5, blau);
+    z.E(cx + rx + 0.7, cy + 0.3, 2.1, 1.5, blau);
+    // Körper
+    z.E(cx, cy, rx * 0.82, ry, dunkel);
+    z.E(cx - 0.5, cy - 0.6, rx * 0.82 - 0.7, ry - 0.7, blau);
+    if (!z.umriss) z.E(cx, cy + ry * 0.26, rx * 0.5, ry * 0.56, bauch);
+    // Kopf
+    z.E(hx, hy, kopfR, kopfR * 0.92, dunkel);
+    z.E(hx - 0.4, hy - 0.5, kopfR - 0.7, kopfR * 0.92 - 0.7, blau);
+    // dunkle Maske um die Augen
+    if (!z.umriss) z.E(hx, hy + 0.1, kopfR * 0.86, kopfR * 0.42, dunkel);
+    // lange dunkle Ohrenklappen an den Seiten
+    z.L(hx - kopfR * 0.82, hy - kopfR * 0.35, hx - kopfR * 1.15, hy + kopfR * 1.25, 2.2, dunkel);
+    z.L(hx + kopfR * 0.82, hy - kopfR * 0.35, hx + kopfR * 1.15, hy + kopfR * 1.25, 2.2, dunkel);
+  }
+
   var FORMEN = {
     blob: formBlob, tier: formTier, kaefer: formKaefer, wurm: formWurm, wolke: formWolke,
     geist: formGeist, qualle: formQualle, fels: formFels, vogel: formVogel, blume: formBlume,
-    glumanda: formGlumanda, froxy: formFroxy, bauz: formBauz
+    glumanda: formGlumanda, froxy: formFroxy, bauz: formBauz, riolu: formRiolu
   };
 
   // --- Hervorstehende Teile (hinter dem Körper) ------------------------------

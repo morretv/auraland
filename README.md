@@ -1,9 +1,10 @@
 # Auraland – Die Erinnerung der Kristalle
 
-Ein vollständiges Monster-Sammel-Rollenspiel im 8-Bit-Look, entstanden aus dem kleinen
-Browserspiel-Prototyp `auraland.html`. Alles läuft ohne Internet und ohne fremde Bilder,
-Schriftarten oder Töne: Die Grafik wird mit Zeichenfunktionen erzeugt, die Musik mit
-einem kleinen Klangerzeuger im Browser.
+Ein vollständiges Monster-Sammel-Rollenspiel im Browser, entstanden aus dem Prototyp
+`auraland.html`. Alles läuft ohne Internet und ohne fremde Bilder, Schriften oder
+Tondateien: Die Grafik wird mit Zeichenfunktionen erzeugt, die Musik mit einem
+Klangerzeuger im Browser. Die Grafik wechselt mit den Orden durch fünf Epochen
+(Gen 1–2 bis Gen 8), und die Karten wachsen bei jedem Epochenwechsel.
 
 ## 1. Schnellstart
 
@@ -18,281 +19,257 @@ python3 -m http.server 3000
 # dann im Browser öffnen:  http://localhost:3000
 ```
 
-**Übersicht aller Grafiken:** `tools/uebersicht.html` öffnen (zeigt alle Kacheln,
-Figuren, die 400 Auramon in allen Zuständen, die Heldendateien und die 9 Kampfhintergründe).
+**Übersicht aller Grafiken:** `tools/uebersicht.html` öffnen.
 
-**Fertige Windows-Datei:** siehe Abschnitt 11 (portables ZIP mit `Auraland.exe`).
+**Fertige Windows-Datei:** siehe Abschnitt 11.
 
 ## 2. Steuerung
 
-| Aktion | Taste (PC) | Handy/Tablet |
-|---|---|---|
-| Laufen | Pfeiltasten oder W A S D | Steuerkreuz links unten |
-| Rennen | Shift halten | – |
-| Bestätigen / Reden / Weiter | Enter, Leertaste, E oder Z | Knopf **A** |
-| Zurück / Abbrechen | Esc, Backspace oder X | Knopf **B** |
-| Pausenmenü | Tab oder M | Knopf **Menü** |
-| Spielzeitmesser (versteckt) | F9 | – |
+| Aktion | Spieler 1 (normal) | Spieler 1 im Koop | Spieler 2 im Koop |
+|---|---|---|---|
+| Laufen | Pfeiltasten oder W A S D | W A S D | Pfeiltasten |
+| Rennen | Shift halten | Shift halten | – |
+| Reden / Bestätigen | Enter, Leertaste, E oder Z | E, Z oder F | Enter oder Leertaste |
+| Zurück / Abbrechen | Esc, Backspace oder X | Esc oder X | – |
+| Pausenmenü | Tab oder M | Tab oder M | – |
+| Spielzeitmesser (versteckt) | F9 | F9 | – |
 
-Auf Geräten mit Berührungsbildschirm erscheinen die Knöpfe automatisch unten links und
-rechts (nur dort, wo das Spiel läuft; sie liegen über der Zeichenfläche).
+Auf Handy/Tablet erscheinen die Bildschirmknöpfe automatisch. Im Koop können beide
+Spieler gleichzeitig laufen, Gegenstände aufheben, Warps benutzen und mit Figuren
+sprechen. Spieler 1 öffnet das Pausenmenü.
 
-## 3. Was im Spiel steckt
+## 3. Was neu ist (Runde 4)
+
+| Bereich | Umsetzung |
+|---|---|
+| Grafik-Epochen | 0 Orden: Gen 1–2 (Game-Boy-Grün, 240×135, LCD-Raster) · 1–2 Orden: Gen 4–5 (DS-Look, kühl, feine Scanlines) · 3 Orden: Gen 6 (3DS-Glanz, warm, Bloom) · 4–6 Orden: Gen 7 (Goldlicht, Vignette) · 7–8 Orden: Gen 8 (HD-Kristall, scharf, Bloom) |
+| Kartenwachstum | Bei jeder neuen Epoche wächst die Karte rechts und unten (5×4 Kacheln pro Stufe, z. B. Blütenhain 46×28 → 66×44). Alte Koordinaten bleiben gültig. Neue Flächen, hohes Gras, Wege und Gegenstände kommen dazu. |
+| Wechsel | Der Stil wechselt in dem Moment, in dem ein Orden vergeben wird. Nach dem Dialog (Arena verlassen) sieht man die neue Epoche, ein Banner meldet „Neue Grafik-Epoche“, die Karte ist gewachsen. |
+| Heimat-Epochen | Jedes der 400 Auramon hat eine feste Heimat-Epoche (ID-Muster `(ID−1) mod 5`). Im Wildwuchs erscheinen nur Arten der aktuellen Epoche. Jede Wildkarte hat in allen fünf Epochen passende Arten. Riolu (Gen 4) bleibt als Startpartner die Ausnahme. |
+| Mitlauf-Partner | Riolu (oder ein anderes Team-Mitglied) läuft neben dem Helden her, folgt der Spur, atmet und wippt. Im Team-Menü unter „Mitlauf-Partner“ wählbar oder abschaltbar. |
+| Soul-Link | Eigener Startpunkt „Neues Spiel – Soul-Link“. Jedes neue Auramon bildet mit dem nächsten ein Seelenpaar (Riolu zuerst mit dem gewählten Starter). Fällt ein Partner in Ohnmacht, fällt sein Seelenpartner ebenfalls. Jede Art darf nur einmal gefangen werden. Paare stehen mit ♥ im Team und in der Info. |
+| Multiplayer | Lokaler Koop für 2 Spieler am selben Gerät: Spieler 2 hat eine eigene Figur (grüne Jacke) mit eigenem Partner, bewegt sich gleichzeitig, sammelt ein und redet. Im Kampf einmal pro Kampf „P2 hilft“ (Partner-Aura). Ein-/ausschaltbar im Titel und in den Optionen. |
+| Musik | Alle 17 Stücke neu komponiert, dazu 4 neue (`nebel`, `wolke`, `sonne`, `tiefe`). Eigenständige Originalkompositionen mit Melodie, Gegenstimme, Bass, Arpeggio und Schlagzeug – keine Pokémon-Melodien und keine Tondateien. |
+| Desktop-Logo | Neues Auraland-Icon (Aurakristall mit Goldring): `verpackung/electron/build/icon.ico` (16–256 px), `icon.png`, sowie `spiel/icon.png` als Favicon. Electron-Builder nutzt das Icon für die EXE und Desktop-Verknüpfung. |
+| Mehr Story | Zwei optionale Nebenkampagnen in 12 neuen Karten (siehe Abschnitt 4). |
+
+## 4. Umfang
 
 | Bereich | Umfang |
 |---|---|
-| Kapitel | Prolog (Lindenfurt) + 8 Kapitel mit je einer Arena und einem Kapitelboss |
-| Karten | 18 Karten (Dörfer, Arenen, Wildwege), 74 Figuren/NPCs, 25 Trigger |
-| Auramon | 400 Auramon (3 Startpartner mit je 2 Entwicklungen, 197 neue Familien, 3 geheime Wächter), 58 Attacken, 9 Typen |
-| Story | 99 Skripte, 9 neue Stadtgespräche, Lied-der-Kristalle-Quest mit 4 neuen Figuren, 4 Aura-Tafeln, 3 Wächter-Szenen, 37 Pflichtkämpfe (21 Trainer, 8 Arenen, 8 Bosse) inkl. 5 Kämpfe gegen Mika |
-| Hilfe | Knopf „Hilfe“ im Pausenmenü: aktuelles Ziel, Tipp für die Gegend, Kämpfe und Fangen, Auramon/Auradex, Geheimnisse, Steuerung |
-| Arenen | 8 Arenen mit 8 Leitern: Flora (Pflanze), Tobias (Wind), Maris (Wasser), Jorin (Frost), Bri (Feuer), Gneis (Fels), Nyx (Schatten), Aurel (Elektro) |
-| Geheimnis | 3 Lume-Erinnerungen, 4 versteckte Aura-Tafeln, Chronistin Alva, Lied der Kristalle, 3 legendäre Wächter (Solarix, Nocturnis, Zephyron) |
-| Enden | 2 Enden mit Abspann: normales Ende (ohne alle Erinnerungen) und gutes Ende (mit allen 3) |
-| Musik/Ton | 17 selbst erzeugte Musikstücke, 18 Klangeffekte, alles abschaltbar |
+| Kapitel | Prolog + 8 Kapitel mit je einer Arena und einem Kapitelboss |
+| Karten | 30 Karten (18 Hauptkarten + 6 Karten „Der Klang der vier Tafeln“ + 6 Karten „Die Aura-Meisterschaft“), dazu die Epochen-Erweiterung zur Laufzeit |
+| Auramon | 400 Auramon im Auradex + Riolu (ID 401) als fester Startpartner, 58 Attacken, 9 Typen |
+| Story | 215 Skripte, 1.201 Textfelder, 114 Kämpfe (Hauptstory + beide Nebenkampagnen) |
+| Nebenkampagne 1 | „Der Klang der vier Tafeln“: Kristallmarkt, Sternenwald, Spiegelsee, Vergessene Küste, Uhrental, Wolkenkloster; 43 Skripte, 27 Kämpfe, 25 neue Figuren, 3 Mika-Duelle, 8 Arena-Revanches |
+| Nebenkampagne 2 | „Die Aura-Meisterschaft“: Meisterhalle + 5 Prüfungsgebiete; 73 Skripte, 50 Kämpfe (15 Gebietstrainer, 5 Wächter mit je 2 Runden, 5 Gebietsleiter, 5 Mika-Duelle, 5 Nebenquests, 8 Prüfer, 2 Finalrunden gegen Meisterin Aurora), 72 NPCs |
+| Arenen | 8 Arenen: Flora (Pflanze), Tobias (Wind), Maris (Wasser), Jorin (Frost), Bri (Feuer), Gneis (Fels), Nyx (Schatten), Aurel (Elektro) |
+| Enden | 2 Enden mit Abspann (normal und gut mit allen 3 Lume-Erinnerungen) |
+| Musik/Ton | 21 Musikstücke, 18 Klangeffekte, alles abschaltbar |
 | Gegenstände | Fangkristall, Heiltrank, Guter Trank, Belebung, Statuskraut; Basar mit Händlern |
 
 **Die Kapitel und ihre Rätsel**
 
 | Kapitel | Ort | Rätsel / Besonderheit | Arena |
 |---|---|---|---|
-| Prolog | Lindenfurt | Startpartner wählen (Glumanda/Feuer, Froxy/Wasser, Bauz/Pflanze), erster Kampf gegen Mika | – |
+| Prolog | Lindenfurt | Startpartner wählen, erster Kampf gegen Mika | – |
 | 1 | Blütenhain → Sonnenwacht | Schalter öffnet ein Tor | Flora, Pflanze |
 | 2 | Windhügel → Windau | Windfelder schieben die Figur | Tobias, Wind |
 | 3 | Kristallküste → Möwenhafen | Zeitschalter (Tore schließen nach kurzer Zeit) | Maris, Wasser |
 | 4 | Frostpfad → Frostpass | Schiebefels auf Druckplatte | Jorin, Frost |
 | 5 | Glutkluft → Glutstatt | Brückenschalter (Lichtbrücken) | Bri, Feuer |
-| 6 | Steinbruch → Steinfurt | Aura-Pfad, der nur nahe Lichtkristallen erscheint | Gneis, Fels |
-| 7 | Schattenkamm → Dunkelstatt | Brücken + Nebel (nur ein kleiner Lichtkreis um den Helden) | Nyx, Schatten |
+| 6 | Steinbruch → Steinfurt | Aura-Pfad nur nahe Lichtkristallen | Gneis, Fels |
+| 7 | Schattenkamm → Dunkelstatt | Brücken + Nebel | Nyx, Schatten |
 | 8 | Himmelsstufen → Himmelsstadt | alle Mechanismen kombiniert | Aurel, Elektro |
 | Finale | Himmelsturm | Veyr, Entscheidung über das Ende | – |
 
-**Geschichte (kurz):** Der Dorfkristall von Lindenfurt flackert, Menschen sind gereizt,
-und eine graue Feder liegt auf dem Platz. Der Orden der Stille stiehlt die Kristalle der
-Städte – angeblich, um die Menschen von ihren Sorgen zu befreien. Der Held sammelt
-die acht Orden, erlebt mit Mika, Oda, Pim, Quirin und Kapitänin Jule Höhen und Tiefen
-und deckt auf, dass Veyr und Oda vor Jahren gemeinsam an einem Kristall forschten, bei
-dessen Unfall Veyrs Partner Lume erlosch. Wer die drei Lume-Erinnerungen findet, kann
-Veyr am Ende zeigen, dass Erinnerungen nicht wehtun müssen.
+**Geschichte (kurz):** Der Dorfkristall von Lindenfurt flackert, und eine graue Feder
+liegt auf dem Platz. Der Orden der Stille stiehlt die Kristalle der Städte – angeblich,
+um Menschen von ihren Sorgen zu befreien. Der Held sammelt die acht Orden, erlebt mit
+Mika, Oda, Pim, Quirin und Kapitänin Jule Höhen und Tiefen und deckt auf, dass Veyr und
+Oda vor Jahren an einem Kristall forschten, bei dessen Unfall Veyrs Partner Lume
+erlosch. Wer die drei Lume-Erinnerungen findet, kann Veyr am Ende zeigen, dass
+Erinnerungen nicht wehtun müssen. Die beiden optionalen Kampagnen erzählen vom
+Klangfest der vier Tafeln und von der Aura-Meisterschaft in der Meisterhalle.
 
 **Faire Regeln:** Gewalt ist nie drastisch (Wesen werden „erschöpft“, nicht getötet;
 Menschen kommen nicht zu Schaden). Eine Niederlage kostet nur etwas Geld, nie den
 Fortschritt. Der Orden „stiehlt“ Kristalle, niemand wird verletzt.
 
-## 4. Schwierigkeit, Optionen, Speichern, Spielzeit
+## 5. Schwierigkeit, Optionen, Speichern, Spielzeit
 
-- **Schwierigkeit:** „Gemütlich“ (Gegner 25 % weniger Schaden, mehr EP), „Normal“,
-  „Fordernd“ (Gegner heilen sich, wechseln klüger). Jederzeit im Pausenmenü änderbar.
-- **Optionen:** Held im Original / als Pixelgrafik (Standard: Original), Effekte, Texttempo,
-  Musik an/aus, Lautstärke.
-- **Speichern:** 3 Plätze im Browser-Speicher (localStorage), außerdem würfelt das Spiel
-  nach jedem Skript und Kampf automatisch auf den letzten Platz. Im Pausenmenü gibt es
-  „Speichern“ und „Laden“. Beim Schließen des Browsers bleibt der Stand erhalten.
-- **Spielzeitmesser:** F9 blendet eine Anzeige mit Gesamtzeit und Zeit pro Kapitel ein
-  (für Tests gedacht, im Spiel nirgends sichtbar).
+- **Schwierigkeit:** „Gemütlich“, „Normal“, „Fordernd“ – jederzeit im Pausenmenü änderbar.
+- **Optionen:** Schwierigkeit, Effekte, Texttempo, Musik an/aus, Lautstärke, Multiplayer
+  (2 Spieler) an/aus.
+- **Speichern:** 3 Plätze im Browser-Speicher (localStorage), automatisch nach Skripten
+  und Kämpfen. Soul-Link, Seelenpaare, Koop, Mitlauf-Partner und Heimat-Epochen werden
+  mitgespeichert; ältere Spielstände bekommen Riolu automatisch dazu.
+- **Spielzeitmesser:** F9 blendet Gesamtzeit und Zeit pro Kapitel ein.
 
-## 5. Grafik und Held
+## 6. Grafik, Held und Logo
 
 Alle Grafiken entstehen im Spiel selbst (Zeichenraster und Zeichenfunktionen in
-`spiel/engine/gfx.js`, `spiel/engine/kampf.js` und `spiel/daten/wesen.js`). Es gibt keine
-externen Bilder, Schriften oder Töne. Nur die Heldendateien in `spiel/assets/held/` sind
-unveränderte Originalbilder aus der bereitgestellten Scratch-Datei (10 Bilder:
-`steh1, steh2, lauf1..3, sprung_hocke, sprung_hoch, sprung_mitte_hoch, sprung_fall,
-sprung_landung`). Die Datei hieß im Chat „Scratch_Project_Lucario_freigestellt.sb3“; im
-Repo liegt sie als `Auraland_Grafik.sb3`.
+`spiel/engine/gfx.js`, `spiel/engine/stil.js`, `spiel/engine/kampf.js` und
+`spiel/daten/wesen.js`). Es gibt keine externen Bilder, Schriften oder Tondateien.
+Nur die Heldendateien in `spiel/assets/held/` sind unveränderte Originalbilder aus
+`Auraland_Grafik.sb3` und bleiben für `tools/uebersicht.html` erhalten.
 
-**Held:** Die Maße werden nach den vorgegebenen Faktoren skaliert (Bezug `steh1 = 1,00`):
+**Held:** Der Held läuft als gezeichneter Mensch durch Auraland (blaue Jacke, gelber
+Schal, braune Haare) mit Atmen, Blinzeln und Laufrichtungen. Das Titelbild zeigt das
+lebendige Logo (`AL.logoZeichnen`: schwebender Aurakristall, goldene Buchstaben,
+Glanz, Strahlen, Sterne), den Helden, Riolu und die drei Startpartner. Spieler 2 im Koop
+trägt eine grüne Jacke und einen orangen Schal.
 
-| Bild | Faktor | Bild | Faktor |
-|---|---|---|---|
-| steh1 | 1,00 | sprung_hocke | 0,79 |
-| lauf1 | 0,77 | sprung_hoch | 1,00 |
-| lauf2 | 1,07 | sprung_mitte_hoch | 0,80 |
-| lauf3 | 0,78 | sprung_fall | 1,02 |
-| | | sprung_landung | 0,79 |
+**Figuren leben:** Atmen (Oberkörper hebt sich), Blinzeln, kleine Schritte auf der
+Stelle, Hüpfer bei Kindern, mitwippendes Dialogporträt; der Mitlauf-Partner folgt der
+Spur und wippt beim Laufen.
 
-Der Ankerpunkt ist die Bildmitte; für die andere Laufrichtung wird gespiegelt; in der
-Oberwelt gilt die zuletzt gelaufene Blickrichtung (Seitenansicht). Damit die Figur beim
-Bildwechsel nicht mit den Füßen springt, wird zusätzlich die Unterkante der Figur
-(Fußlinie) aus den Bilddaten gemessen und ausgeglichen (`AL.HELD_FUSSLINIE` in
-`spiel/engine/gfx.js`). Weil die Faktoren selbst unterschiedlich sind, ist die Figur in
-manchen Bildern bewusst etwas größer oder kleiner (z. B. `lauf2` 1,07 gegenüber `lauf1`
-0,77) – das ist so vorgegeben. Die Option „Held im Original anzeigen“ schaltet auf eine
-gezeichnete Pixel-Fassung um.
+**Epochen- und Kartenlogik:** `spiel/engine/stil.js` rechnet das laufende Bild in einen
+Puffer, färbt es um (Game-Boy-Palette mit Dithering, DS-Palette, 3DS-Wärme, Gen-7-Gold,
+HD-Schärfung) und legt Raster, Scanlines, Bloom, Warmlicht oder Vignette darüber. Die
+Overlays (Dialoge, Menüs, Toasts) werden danach gezeichnet und bleiben scharf.
+`AL.stilKarteErweitern(karte, stufe)` erzeugt eine tiefe Kopie der Karte, öffnet 1–2
+sichere Zugänge am alten Rand und hängt rechts/unten neue Fläche mit Gras, Wegen und
+Gegenständen an. Das Original in `AL.KARTEN` bleibt unverändert.
 
-**Übersichtsseite:** `tools/uebersicht.html` zeigt alle Kacheln aller Gebiete, alle
-Figuren, die 400 Auramon in 4 Zuständen samt Porträt, die Heldendateien und die 9
-Kampfhintergründe. Aufbau und Inhalt der Seite wurden mit einer DOM-Nachbildung geprüft
-(5 Abschnitte, 9 Gebiete, 400 Auramon, 9 Hintergründe, 0 Fehler); angesehen im echten
-Browser wurde sie nicht.
-
-## 6. Aufbau des Projekts
+## 7. Aufbau des Projekts
 
 ```
 spiel/                    das fertige Spiel (Browser)
-  index.html, style.css   Einstieg und Bildschirmsteuerung für Handy
-  engine/                 kern, gfx, kampf, spiel, menue, welt (klassische Skripte, laufen auch per file://)
-  daten/                  wesen.js (400 Auramon, 58 Attacken), karten.js (18 Karten), geschichte.js (Personen, 99 Skripte)
-  musik.js                Klangerzeuger: 17 Stücke, 18 Klänge
-  assets/held/            die 10 Original-Heldenbilder
+  index.html, style.css   Einstieg, Favicon, Bildschirmsteuerung für Handy
+  icon.png                neues Auraland-Icon (Favicon)
+  engine/                 kern, gfx, stil, kampf, spiel, menue, welt (klassische Skripte, laufen per file://)
+  daten/                  wesen.js (400 Auramon + Riolu), karten.js (18 Karten), geschichte.js,
+                          erweiterung.js (Nebenkampagne 1), erweiterung2.js (Nebenkampagne 2)
+  musik.js                Klangerzeuger: 21 Stücke, 18 Klänge, alles eigene Kompositionen
+  assets/held/            die 10 Original-Heldenbilder (unverändert)
   VERTRAG.md              Bauvertrag (Kacheln, Skriptsprache, Pflicht-IDs)
 tools/uebersicht.html     Übersicht aller Grafiken
-assets/held/              dieselben Heldenbilder (für die Verpackung)
-assets/original/          aus auraland.html geborgene Original-SVGs (unverändert)
-verpackung/               Bauvorlagen für Windows-EXE (Electron) und Android-APK (Capacitor) + ANLEITUNG.md
-test_bilder/              Screenshots aus den automatischen Tests (nur zur Prüfung)
-auraland.html             der ursprüngliche Prototyp (unverändert)
-Auraland_Grafik.sb3       die ursprüngliche Scratch-Grafikdatei (unverändert)
+verpackung/               Bauvorlagen für Windows-EXE (Electron) und Android-APK (Capacitor)
+  electron/build/         icon.ico (16–256 px) und icon.png für das Desktop-Logo
+test_bilder/              Screenshots aus den Prüfungen (nur lokal, nicht im Git)
 ```
 
-## 7. Wie wurde getestet – und was nicht?
+## 8. Musik und Rechte
 
-**Getestet wurde mit einem Node-Testtreiber** (`@napi-rs/canvas` als Canvas-Ersatz,
-Bildschirm 480×270, Tastatureingaben simuliert). Der Treiber hat das echte Spiel geladen
-und durchgespielt; die Ausgaben sind Screenshots in `test_bilder/` (die ich mir
-angesehen habe) und Protokolle.
+`spiel/musik.js` erzeugt alle 21 Stücke und 18 Klänge selbst mit WebAudio: Titel,
+Dörfer, wilde Wege, Arenen, Kämpfe, Bosse, Finale, Abspann, dazu vier Zusatzstücke
+(`nebel`, `wolke`, `sonne`, `tiefe`). Die Stücke sind eigenständige Original-
+kompositionen des Projekts (Melodie, Gegenstimme, Bass, Arpeggio, Schlagzeug). Es wurden
+keine Melodien aus Pokémon oder anderen Spielen übernommen und keine fremden
+Audiodateien eingebunden. Damit ist die Musik frei von Rechten Dritter. Musik und
+Lautstärke sind in den Optionen einstellbar; die erste Eingabe startet den Ton.
 
-Nachweislich geprüft:
+## 9. Wie wurde getestet – und was nicht?
 
-- Titelbild, „Neues Spiel“, Slot-Wahl, Prolog (Ankunft, Oda, Pim, Quirin, Starter-Wahl,
-  Mika-Kampf 1) laufen ohne Fehler.
-- **Kompletter Story-Durchlauf, normales Ende:** alle 18 Karten der Reihe nach, 37 Kämpfe,
-  alle 8 Orden, 3 Lume-Nebenaufgaben absichtlich ausgelassen → `ende_normal` gesetzt,
-  `ende_gut` nicht, Abspann, `fertig = true`, 0 Fehler. (Dabei ging der Mika-Kampf 5 in
-  diesem Durchlauf verloren: Der Test spielt nur „Aura“ und heilt nie. Das zeigt
-  gleichzeitig, dass die Niederlage funktioniert: nur Geld weg, kein Absturz, danach
-  weiter spielbar.)
-- **Kompletter Story-Durchlauf, gutes Ende:** dasselbe mit allen 3 Lume-Erinnerungen →
-  `lumeAlle`, `ende_gut = true`, `ende_normal` nicht, Abspann, `fertig = true`, 37 Kämpfe,
-  0 Fehler.
-- Kampfsystem: Menüs (Kampf/Aura/Attacken/Beutel/Team/Flucht), Auraangriffe, Gegnerzüge,
-  EP und Levelaufstieg, Fangen mit Fangkristall (wilde Wesen landen in Team oder Truhe,
-  Dex-Eintrag), Niederlage.
-- Menüs: Pausenmenü, Team (Info, Reihenfolge), Beutel (Heiltrank anwenden: KP 5 → 44,
-  Anzahl 4 → 3), Auradex, Logbuch, Optionen (Held im Original, Schwierigkeit,
-  Texttempo), Steuerung, Speichern/Laden (Geld und Team kommen korrekt zurück), Basar
-  (Kauf).
-- Bewegung in der Oberwelt (Pfeiltasten), Kachelmechaniken sind in den Kartendaten
-  vorhanden; Karten wurden alle 18 gerendert und als Bilder angesehen (u. a. Nebel in
-  Schattenkamm, Schnee, Himmelsturm, Glutstatt).
-- Grafik: 400 Auramon, Kacheln und Figuren wurden mit dem Testtreiber gezeichnet und in
-  Screenshots geprüft; `node --check` auf allen Skripten.
-- **Echter Browser (Cloud-Chromium über die Vorschau-Adresse):** `spiel/index.html` laden,
-  Titelbild ansehen, mit echter Eingabetaste „Neues Spiel“ öffnen, Platz wählen, Prolog
-  lesen und weiterklicken, Held mit gehaltener Pfeiltaste bewegen (4 Kacheln nach rechts,
-  Blickrichtung wechselt), Pausenmenü mit Tab öffnen, Team aufrufen („Du hast noch kein
-  Wesen in deinem Team.“), mit Escape schließen. Dabei keine Spielfehler in der Konsole;
-  alle 10 Heldendateien und alle Skripte laden mit Status 200. Der Klangerzeuger lief nach
-  der ersten Eingabe (Zustand `running`, Titelstück `titel` aktiv, 17 Stücke, 18 Klänge,
-  keine Datenprobleme). Screenshots: `test_bilder/browser_01_titel.png`,
-  `browser_02_prolog.png`, `browser_03_team_leer.png`. Bei dieser Prüfung fiel auf, dass
-  manche Browser bei Tasten kein `e.code` liefern – dafür gibt es jetzt einen Rückfall auf
-  `e.key` (getestet mit der Vorschau-Browsersteuerung).
-- Menü- und Kartenbilder aus dem Testtreiber wurden angesehen (Titel, Prolog, alle 18
-  Karten, Kampfmenü, Beutel, Team-Info, Logbuch, Steuerung, Optionen, Pausenmenü).
+**Geprüft:**
 
-**Nicht geprüft werden konnte:**
+- `node --check` auf allen Skripten (inkl. `stil.js`, `musik.js`, `erweiterung.js`,
+  `erweiterung2.js`).
+- Node-Integrationstest mit Canvas-Mock: Laden aller 30 Karten, 215 Skripte und der
+  Musik-API; Soul-Link-Paarung (Riolu ↔ Starter) und Mitfallen; Epochenstufen
+  0,1,1,2,3,3,3,4,4 für 0–8 Orden; Kartenexpansion aller Karten in allen Stufen
+  (0 Fehler); Speichern/Laden mit Soul-Link; Heimat-Epochen-Abdeckung aller
+  Wildkarten (alle 5 Epochen besetzt).
+- **Echter Browser (Cloud-Chromium):** Titel mit neuem Logo und Zwei-Spalten-Menü;
+  neues Soul-Link-Spiel mit Koop gestartet; Prolog-Dialoge durchgeklickt; Koop-Bewegung
+  mit WASD (Spieler 1) und Pfeiltasten (Spieler 2) gleichzeitig; Mitlauf-Partner folgt
+  der Spur; Kartenwechsel von Gen 1–2 auf Gen 4–5 nach dem ersten Orden (46×28 →
+  51×32, Banner, neue Gegenstände); Sprung auf Gen 8 nach 7 Orden (66×44);
+  Screenshots der Stile, des Koop-Kampfes mit „P2 hilft“, des Kristallmarkts und der
+  Meisterhalle; Start der Skripte `am_aurora` und `nb_mara` ohne Fehler; Tonzustand
+  `running` nach Eingabe. In der Konsole: keine Spielfehler, nur Autoplay- und
+  Canvas-Hinweise.
+- Screenshots in `test_bilder/`: `r3_titel2.png`, `r3_welt_gen12.png`,
+  `r3_welt_gen45_banner.png`, `r3_welt_gen8.png`, `r3_kampf_koop.png`,
+  `r3_kristallmarkt.png`, `r3_meisterhalle.png`.
 
-- **Ton mit den Ohren:** Der Klangerzeuger lief im Browser und meldete keine Fehler;
-  wie die Musik klingt, konnte ich nicht anhören.
-- **Maus, Berührung, Handy:** Die Bildschirmknöpfe für Handy/Tablet sind eingebaut und
-  werden nur auf Berührungsgeräten angezeigt; auf einem echten Handy oder Tablet getestet
-  wurden sie nicht. (Auf dem Desktop blieben sie korrekt unsichtbar.)
-- **Speichern/Laden im echten Browser:** nur über den Node-Testtreiber geprüft
-  (localStorage-Nachbildung), nicht im echten Browser.
-- **Windows-EXE und Android-APK:** siehe Abschnitt 11.
+**Nicht geprüft:**
 
-## 8. Spielzeit – ehrliche Schätzung
+- Die beiden neuen Nebenkampagnen wurden nicht komplett durchgespielt. Karten,
+  Warps, Erreichbarkeit, Skript-Referenzen, Sprecher, Textlängen und Wesen-IDs wurden
+  per Node-Test geprüft; der Erzählfluss und die Balance der neuen Kämpfe nicht.
+- Den Klang der neuen Musik konnte ich nicht anhören (kein Audioausgang). Der
+  Klangerzeuger lief im Browser mit Zustand `running`.
+- Der komplette Hauptdurchlauf beider Enden mit der neuen Engine (Soul-Link/Epochen)
+  wurde nicht erneut gespielt; die alten Durchläufe stammen aus einer früheren Runde.
+- Windows-EXE und Android-APK wurden in dieser Runde nicht neu gebaut (siehe
+  Abschnitt 11). Das neue Icon ist in der Build-Vorlage eingetragen, aber nicht in
+  einer gebauten EXE geprüft.
+- Handy-Bildschirmknöpfe, Maus und Touch wurden nicht auf einem echten Gerät getestet.
 
-Die Vorgabe waren „ca. 8 Stunden“. Eine echte Spielzeit konnte ich nicht messen (kein
-echter Browser, kein Mensch spielt hier). Nachrechnen aus den Daten ergibt eher **4 bis
-6 Stunden** für einen gründlichen ersten Durchlauf:
+## 10. Spielzeit – ehrliche Schätzung
+
+Die Vorgabe waren 20–30 Stunden. Das wird nach ehrlicher Rechnung **nicht** erreicht.
+Die Daten ergeben für einen gründlichen ersten Durchlauf mit beiden Nebenkampagnen
+etwa **10 bis 16 Stunden**, mit sehr viel Training, Sammeln und Auradex-Vervollständigung
+vielleicht **18 Stunden**:
 
 | Posten | Rechnung | grob |
 |---|---|---|
-| Pflichtkämpfe | 37 Kämpfe × ca. 55 s (Menüs, Attacken, Wechsel) | 35 min |
-| Wilde Kämpfe zum Trainieren | ca. 25–40 nötig, × 25–35 s | 15–20 min |
-| Dialoge | 487 Textfelder, ca. 38.800 Zeichen; Lesen + Typewriter + Weiterklicken (ca. 7 s je Feld) | 55–65 min |
-| Wege | 18 Karten; einmal alles ablaufen (23.180 Kacheln, Laufwege hin und zurück) | 45–60 min |
-| Rätsel | 7 Mechanik-Karten + Finalkarte × 3–6 min | 25–40 min |
-| Sammeln, Basar, Truhe, Auradex, Lume-Suche, Aura-Tafeln, Wächter, optionales Trainieren | – | 60–120 min |
+| Pflichtkämpfe | 37 Kämpfe × ca. 55 s | 35 min |
+| Kämpfe der Nebenkampagnen | 77 Kämpfe × ca. 55–70 s | 70–90 min |
+| Dialoge | 1.201 Textfelder × ca. 7 s (Lesen, Typewriter, Klicken) | 140–160 min |
+| Wege | 30 Karten (12 neue, teils große Karten) | 100–150 min |
+| Rätsel | 7 Mechanik-Karten + Finale + neue Gebiete | 45–75 min |
+| Nebenquests, Basar, Truhe, Auradex, Lume, Aura-Tafeln, Wächter, Training | – | 180–360 min |
 
-Summe: **ca. 3,6–5 Stunden** für die Hauptgeschichte, mit Sammeln und langsamerem
-Spielen **bis etwa 6 Stunden**. 8 Stunden erreicht man nur, wenn man sehr viel trainiert
-oder jede Ecke absucht. Der F9-Spielzeitmesser zählt die echte Zeit mit und pro Kapitel –
-damit lässt sich die Schätzung bei einer echten Probe leicht korrigieren. Ich gebe die 8
-Stunden also nicht als erreicht aus.
-
-## 9. Kapitel-Abschluss und Enden
-
-- Nach jeder Arena folgt ein Kapitelboss (Orden der Stille), der die Geschichte
-  weitererzählt und auf die nächste Stadt hinweist.
-- Im Himmelsturm entscheidet `lumeAlle` (alle 3 Erinnerungen): gutes Ende mit Veyr als
-  wiederkehrendem Arenaleiter, sonst normales Ende (Veyr geht allein). Beide haben einen
-  Abspann; danach steht „Ende“ und man kehrt zum Titel zurück (der Spielstand bleibt).
-
-## 10. Musik
-
-`spiel/musik.js` erzeugt alle Stücke und Klänge selbst mit Oszillatoren (Web Audio):
-Titel, Dörfer, Städte, wilde Wege, Arenen, Kämpfe, Bosse, Finale, Abspann u. a., dazu
-Klick-, Fang-, Treffer-, Effektiv-, Item- und Siegklänge. Musik und Lautstärke sind in den
-Optionen einstellbar. Die erste Berührung/Taste startet den Ton (Browser-Regel).
+Summe: **ca. 10–16 Stunden**, bei sehr gründlichem Spielen bis etwa 18 Stunden.
+20–30 Stunden wären nur mit sehr viel Grinden oder deutlich mehr Inhalten erreichbar.
+Der F9-Spielzeitmesser zählt die echte Zeit mit.
 
 ## 11. Windows-EXE und Android-APK
 
-Die vollständige Schritt-für-Schritt-Anleitung steht in `verpackung/ANLEITUNG.md`.
-Kurz:
+Die vollständige Anleitung steht in `verpackung/ANLEITUNG.md`.
 
-**Windows:** `bash verpackung/baue_exe.sh` (auf Windows in Git Bash). Auf einem Windows-
-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.0.0.exe`. Auf Linux fehlt
-dem Installationsprogramm (NSIS) das Hilfsprogramm Wine; das Skript baut dann
-automatisch ein portables ZIP mit `Auraland.exe` darin. **Das portable ZIP wurde für den
-fertigen Stand gebaut:** `verpackung/electron/dist/Auraland-Windows-x64.zip` (160 MB,
-entpackt 360 MB, 104 Dateien: `win-unpacked/Auraland.exe`, `resources/app.asar`,
-`resources/spiel/…` mit dem kompletten Spiel und den Heldendateien). Der Setup-Installer
-und der Start von `Auraland.exe` auf einem Windows-Rechner konnten hier nicht geprüft
-werden (kein Windows, kein Wine).
+**Windows:** `bash verpackung/baue_exe.sh` (auf Windows in Git Bash). Auf einem
+Windows-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.0.0.exe`. Auf
+Linux baut das Skript ohne Wine automatisch das portable ZIP
+`verpackung/electron/dist/Auraland-Windows-x64.zip`.
 
-**Android:** `bash verpackung/baue_apk.sh` mit installiertem Android Studio (Java und
-Android SDK). Die Bauvorlage (Capacitor, Querformat, Vollbild, flache Dateikopie inkl.
-Heldenbilder) ist fertig und geprüft (`kopiere_spiel.js`, `cap add/sync` im Werkzeugtest
-erfolgreich); ihre Einrichtung steht in `verpackung/ANLEITUNG.md`.
+Das Desktop-Logo ist neu: `verpackung/electron/build/icon.ico` (16, 24, 32, 48, 64,
+128, 256 px) und `icon.png` liegen im Build-Ordner; in `verpackung/electron/package.json`
+stehen `"buildResources": "build"` und `"win.icon": "build/icon.ico"`. Der
+`kopiere_spiel.js`-Schritt nimmt die neuen Spieldateien (inkl. `erweiterung2.js`,
+`stil.js`, `icon.png`) automatisch mit.
 
-**Automatisch auf GitHub:** `.github/workflows/build.yml` baut bei jedem Hochladen auf
-`main` und auf Knopfdruck beides: die Windows-Setup-EXE auf einem Windows-Rechner und die
-Android-APK auf einem Linux-Rechner mit Android SDK. Die fertigen Dateien liegen auf
-GitHub unter **Actions → Lauf → Artifacts** (`Auraland-Windows-EXE` und
-`Auraland-Android-APK`).
+**Android:** `bash verpackung/baue_apk.sh` mit Android Studio (Java + Android SDK).
+
+**Automatisch auf GitHub:** `.github/workflows/build.yml` baut bei jedem Hochladen und
+auf Knopfdruck beides. Die fertigen Dateien liegen unter **Actions → Lauf → Artifacts**
+(`Auraland-Windows-EXE` und `Auraland-Android-APK`).
 
 | Ergebnis | Status |
 |---|---|
-| Windows Installations-EXE | GitHub-Workflow `.github/workflows/build.yml` (Windows-Läufer); lokal: `baue_exe.sh` auf Windows |
-| Windows portables ZIP mit `Auraland.exe` | gebaut: `verpackung/electron/dist/Auraland-Windows-x64.zip` (nicht im Git, nur lokal); Start auf Windows nicht geprüft |
-| Android-APK | GitHub-Workflow `.github/workflows/build.yml` (Ubuntu-Läufer mit Android SDK); lokal: `baue_apk.sh` mit Android Studio |
+| Windows Installations-EXE | Workflow `.github/workflows/build.yml`; in dieser Runde nicht neu gebaut/geprüft |
+| Windows portables ZIP | liegt noch aus einer früheren Runde unter `verpackung/electron/dist/` (nicht im Git); enthält den alten Stand |
+| Android-APK | Workflow `.github/workflows/build.yml`; in dieser Runde nicht neu gebaut/geprüft |
 
-## 12. Was noch offen ist / bekannte Grenzen
+## 12. Bekannte Grenzen
 
-- **Browserprüfung war kurz** (Titel, Prolog, Bewegung, Pausenmenü, Tonzustand). Der
-  komplette Durchlauf beider Enden lief über den Node-Testtreiber, nicht im Browser.
-  Vor der Abgabe bitte einmal ein paar Minuten spielen, Ton anhören, speichern/laden und
-  auf einem Handy die Bildschirmknöpfe probieren.
-- **Spielzeit** liegt nach Rechnung bei 4–6 Stunden, nicht bei 8 (Abschnitt 8).
-- **APK/EXE** müssen auf einem Rechner mit Android Studio bzw. Windows fertig gebaut
-  geprüft werden. Das portable ZIP liegt unter
-  `verpackung/electron/dist/Auraland-Windows-x64.zip` (auf Windows entpacken und
-  `win-unpacked/Auraland.exe` starten).
-- **Heldengröße:** Die vorgegebenen Faktoren lassen die Figur zwischen den Laufbildern
-  sichtbar unterschiedlich groß sein (gewollt). Zusätzlich gleiche ich die Fußlinie aus,
-  damit die Füße nicht springen.
-- **Testtreiber** sind nicht Teil des Spiels (sie lagen nur in der Arbeitsumgebung); die
-  Screenshots in `test_bilder/` zeigen den geprüften Stand.
-- **Seiten-Cache:** Damit Browser nach einer Aktualisierung die neuen Skripte laden,
-  hängen an den Skript- und Stil-Adressen in `spiel/index.html` Versionszeichen (`?v=2`).
-  Nach eigenen Änderungen an Dateien in `spiel/` diese Zahl erhöhen (z. B. auf `?v=4`).
+- **Mehrspieler** ist lokaler Koop an einem Gerät (zwei Spieler, eine Tastatur). Es gibt
+  keinen Online-Modus und keine getrennten Speicherstände pro Spieler. Spieler 2 hat
+  keinen eigenen Beutel und kein eigenes Team, sondern hilft im Kampf mit einer
+  Partner-Aura.
+- **Soul-Link** ist eine optionale Spielvariante für neue Spiele. Bestehende Spielstände
+  lassen sich nicht nachträglich auf Soul-Link umstellen.
+- **Kartenwachstum** erfolgt rechts und unten; alte Kartenkoordinaten bleiben gleich.
+  Die neuen Flächen sind begehbar, aber nicht mit eigenen Storys gefüllt.
+- **Heimat-Epochen** sind für die 400 erfundenen Auramon eine feste Zuordnung nach
+  ID-Muster, keine echte Pokédex-Herkunft. Nur Riolu ist als echtes Gen-4-Wesen
+  eingeordnet.
+- **Spielzeit** liegt nach Rechnung bei 10–16 (maximal ca. 18) Stunden, nicht bei
+  20–30.
+- **APK/EXE** müssen nach diesen Änderungen neu gebaut werden; das alte portable ZIP
+  enthält noch den früheren Stand.
+- **Seiten-Cache:** Nach eigenen Änderungen an Dateien in `spiel/` die Versionszahl in
+  `spiel/index.html` erhöhen (aktuell `?v=8`).
 
 ## 13. Herkunft und Rechte
 
 Der Prototyp `auraland.html` und die Heldendateien aus `Auraland_Grafik.sb3` stammen vom
-Nutzer. Alle übrigen Inhalte (Engine, Karten, Wesen, Geschichte, Musik, Figuren) wurden
-für dieses Spiel neu erstellt; es wurden keine Inhalte aus bekannten Spielen übernommen.
-Die Heldendateien wurden nicht neu gezeichnet und nicht verändert.
+Nutzer. Alle übrigen Inhalte (Engine, Karten, Wesen, Geschichte, Musik, Figuren, das
+Auraland-Icon) wurden für dieses Spiel neu erstellt; es wurden keine Inhalte, Melodien
+oder Grafiken aus bekannten Spielen übernommen. Riolu ist das einzige benannte Wesen
+aus einer anderen Marke und war als Wunsch des Nutzers von Anfang an Teil des Spiels.
+Die Original-Heldendateien wurden nicht verändert.

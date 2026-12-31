@@ -7,7 +7,10 @@
  *
  * Aufbau:
  *   1. Notenhilfen (Notennamen -> Frequenz, Akkorde)
- *   2. Die 17 Musikstücke als lesbare Daten (Takte, Akkorde, Wellenform)
+ *   2. Die Musikstücke als lesbare Daten (Takte, Akkorde, Wellenform)
+ *      – 17 Pflichtstücke plus 4 neue Zusatzstücke, alle eigenständig komponiert
+ *   2b. Neukomposition: frische, eingängige Fassungen mit Gegenstimme,
+ *      Arpeggio und erweitertem Schlagzeug (überschreibt die alten Daten)
  *   3. Ein kleiner Schritt-Sequencer, der die Takte endlos wiederholt
  *   4. Die 18 Klangeffekte (SFX)
  *   5. Die öffentliche Schnittstelle AL.AUDIO
@@ -427,10 +430,541 @@
     };
   })());
 
-  // Pflichtliste laut Vertrag
+  /* ============================================================
+   * 2b. Neukomposition (überschreibt die alten Fassungen)
+   * ------------------------------------------------------------
+   * Diese Stücke sind eigenständige Kompositionen für Auraland.
+   * Jeder Takt besteht aus vier Vierteln mit je vier Schritten:
+   * T('Ton . Ton .', 'Ton ~ . Ton', '. Ton . Ton', '~ . . .')
+   * ============================================================ */
+  function T(a, b, c, d) { return [a, b, c, d].join(' '); }
+
+  // --- titel: das große Auraland-Thema, D-Dur, heldenhaft und hoffnungsvoll ---
+  M('titel', {
+    bpm: 120,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sawtooth', arp: 'sine', zwei: 'triangle' },
+    laut: { mel: 0.19, bass: 0.15, pad: 0.022, arp: 0.028, zwei: 0.065, schlag: 0.14 },
+    mel: [
+      T('f#5 . a5 .', 'd6 ~ . a5', '. f#5 . a5', 'f#5 ~ . .'),
+      T('b5 . a5 .', 'f#5 ~ . d5', '. f#5 . a5', 'b5 ~ . .'),
+      T('g5 . b5 .', 'd6 ~ . b5', '. g5 . b5', 'g5 ~ . .'),
+      T('a5 . c#6 .', 'e6 ~ . c#6', '. a5 . e5', 'a5 ~ . .'),
+      T('f#5 . a5 .', 'd6 ~ . a5', '. f#5 . a5', 'a5 ~ . .'),
+      T('f#5 . a5 .', 'c#6 ~ . a5', '. f#5 . c#5', 'f#5 ~ . .'),
+      T('g5 . b5 .', 'd6 ~ . b5', '. g5 . b5', 'd6 ~ . .'),
+      T('e5 . a5 .', 'c#6 ~ . a5', '. e5 . a5', 'b5 ~ . .'),
+      T('b5 . d6 .', 'f#6 ~ . d6', '. b5 . d6', 'd6 ~ . .'),
+      T('g5 . b5 .', 'd6 ~ . b5', '. g5 . b5', 'e5 ~ . .'),
+      T('d5 . f#5 .', 'a5 ~ . f#5', '. d5 . f#5', 'a5 ~ . .'),
+      T('a5 . b5 .', 'c#6 ~ . e6', '. c#6 . b5', 'a5 ~ . .'),
+      T('b5 . d6 .', 'g6 ~ . d6', '. b5 . d6', 'b5 ~ . .'),
+      T('c#6 . e6 .', 'a6 ~ . e6', '. c#6 . b5', 'a5 ~ . .'),
+      T('b5 . f#5 .', 'd6 ~ . b5', '. f#5 . b5', 'd6 ~ . .'),
+      T('d6 ~ . a5', 'f#5 ~ . d5', '. f#5 . a5', 'd6 ~ ~ ~')
+    ],
+    zwei: [
+      T('d4 ~ ~ ~', 'a4 ~ ~ ~', 'f#4 ~ ~ ~', 'a4 ~ ~ ~'),
+      T('b3 ~ ~ ~', 'f#4 ~ ~ ~', 'd4 ~ ~ ~', 'f#4 ~ ~ ~'),
+      T('g3 ~ ~ ~', 'd4 ~ ~ ~', 'b3 ~ ~ ~', 'd4 ~ ~ ~'),
+      T('a3 ~ ~ ~', 'e4 ~ ~ ~', 'c#4 ~ ~ ~', 'e4 ~ ~ ~'),
+      T('d4 ~ ~ ~', 'a4 ~ ~ ~', 'f#4 ~ ~ ~', 'a4 ~ ~ ~'),
+      T('f#3 ~ ~ ~', 'c#4 ~ ~ ~', 'a3 ~ ~ ~', 'c#4 ~ ~ ~'),
+      T('g3 ~ ~ ~', 'd4 ~ ~ ~', 'b3 ~ ~ ~', 'd4 ~ ~ ~'),
+      T('a3 ~ ~ ~', 'e4 ~ ~ ~', 'c#4 ~ ~ ~', 'e4 ~ ~ ~'),
+      T('b3 ~ ~ ~', 'f#4 ~ ~ ~', 'd4 ~ ~ ~', 'f#4 ~ ~ ~'),
+      T('g3 ~ ~ ~', 'd4 ~ ~ ~', 'b3 ~ ~ ~', 'e4 ~ ~ ~'),
+      T('d4 ~ ~ ~', 'a4 ~ ~ ~', 'f#4 ~ ~ ~', 'a4 ~ ~ ~'),
+      T('a3 ~ ~ ~', 'e4 ~ ~ ~', 'c#4 ~ ~ ~', 'e4 ~ ~ ~'),
+      T('g3 ~ ~ ~', 'd4 ~ ~ ~', 'b3 ~ ~ ~', 'd4 ~ ~ ~'),
+      T('a3 ~ ~ ~', 'e4 ~ ~ ~', 'c#4 ~ ~ ~', 'e4 ~ ~ ~'),
+      T('b3 ~ ~ ~', 'f#4 ~ ~ ~', 'd4 ~ ~ ~', 'b3 ~ ~ ~'),
+      T('d4 ~ ~ ~', 'a4 ~ ~ ~', 'f#4 ~ ~ ~', 'd4 ~ ~ ~')
+    ],
+    akkorde: ['D', 'Bm', 'G', 'A', 'D', 'F#m', 'G', 'A', 'Bm', 'G', 'D', 'A', 'G', 'A', 'Bm', 'D'],
+    bass: 'walk', pad: 'lang', arp: 'achtel', schlag: 'k.h.s.h.k.h.s.hh', becken: true
+  });
+
+  // --- dorf: warmes Dorfthema mit Flöte und Marimba, F-Dur ---
+  M('dorf', {
+    bpm: 104,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'triangle', arp: 'triangle', zwei: 'sine' },
+    laut: { mel: 0.20, bass: 0.14, pad: 0.035, arp: 0.025, zwei: 0.055, schlag: 0.12 },
+    mel: [
+      T('a4 . c5 .', 'f5 ~ . e5', '. c5 . a4', 'c5 ~ . .'),
+      T('a4 . d5 .', 'f5 ~ . e5', '. d5 . a4', 'd5 ~ . .'),
+      T('bb4 . d5 .', 'f5 ~ . d5', '. bb4 . d5', 'f5 ~ . .'),
+      T('c5 . e5 .', 'g5 ~ . e5', '. c5 . e5', 'g5 ~ . .'),
+      T('a5 . f5 .', 'c5 ~ . f5', '. a5 . g5', 'f5 ~ . .'),
+      T('a5 . f5 .', 'd5 ~ . f5', '. a5 . g5', 'f5 ~ . .'),
+      T('bb4 . d5 .', 'f5 ~ . bb5', '. a5 . g5', 'f5 ~ . .'),
+      T('g5 . e5 .', 'c5 ~ . e5', '. g5 . f5', 'e5 ~ . .'),
+      T('d5 . f5 .', 'bb5 ~ . a5', '. f5 . d5', 'f5 ~ . .'),
+      T('e5 . g5 .', 'c6 ~ . g5', '. e5 . c5', 'e5 ~ . .'),
+      T('f5 . a5 .', 'c6 ~ . a5', '. f5 . c5', 'a4 ~ . .'),
+      T('a4 . c5 .', 'f5 ~ . a5', 'f5 ~ . c5', 'f5 ~ ~ ~')
+    ],
+    akkorde: ['F', 'Dm', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'Bb', 'C', 'F', 'F'],
+    bass: 'walk', pad: 'lang', arp: 'tropfen', schlag: 'k...h...s...h.h.', becken: true
+  });
+
+  // --- wiese: flottes Wegenthema, D-Dur ---
+  M('wiese', {
+    bpm: 128,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'square' },
+    laut: { mel: 0.18, bass: 0.15, pad: 0.03, arp: 0.03, zwei: 0.025, schlag: 0.14 },
+    mel: [
+      T('d5 . f#5 .', 'a5 . f#5 .', 'd5 . e5 .', 'f#5 ~ . .'),
+      T('b4 . d5 .', 'f#5 . d5 .', 'b4 . c#5 .', 'd5 ~ . .'),
+      T('g4 . b4 .', 'd5 . b4 .', 'g4 . a4 .', 'b4 ~ . .'),
+      T('a4 . c#5 .', 'e5 . c#5 .', 'a4 . b4 .', 'c#5 ~ . .'),
+      T('d5 . f#5 .', 'a5 . d6 .', 'a5 . f#5 .', 'd5 ~ . .'),
+      T('b4 . d5 .', 'f#5 . b5 .', 'a5 . f#5 .', 'd5 ~ . .'),
+      T('g5 . b5 .', 'd6 . b5 .', 'g5 . a5 .', 'b5 ~ . .'),
+      T('a5 . c#6 .', 'e6 . c#6 .', 'a5 . b5 .', 'c#6 ~ . .'),
+      T('f#5 . b5 .', 'd6 . b5 .', 'f#5 . a5 .', 'b5 ~ . .'),
+      T('d5 . g5 .', 'b5 . g5 .', 'd5 . e5 .', 'g5 ~ . .'),
+      T('e5 . a5 .', 'c#6 . a5 .', 'e5 . g5 .', 'a5 . b5 .'),
+      T('a5 . f#5 .', 'd5 . f#5 .', 'a5 . d6 .', 'd6 ~ ~ ~')
+    ],
+    akkorde: ['D', 'Bm', 'G', 'A', 'D', 'Bm', 'G', 'A', 'Bm', 'G', 'A', 'D'],
+    bass: 'puls', pad: 'weich', arp: 'achtel', schlag: 'k.h.s.h.k.h.s.hh', becken: true
+  });
+
+  // --- wald: geheimnisvoll und ruhig, E-Moll ---
+  M('wald', {
+    bpm: 100,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'sine', arp: 'triangle', zwei: 'triangle' },
+    laut: { mel: 0.20, bass: 0.14, pad: 0.035, arp: 0.028, zwei: 0.05, schlag: 0.11 },
+    mel: [
+      T('e5 ~ . g5', '. b5 ~ .', '. a5 . g5', 'e5 ~ . .'),
+      T('c5 ~ . e5', '. g5 ~ .', '. e5 . d5', 'c5 ~ . .'),
+      T('d5 ~ . g5', '. b5 ~ .', '. a5 . g5', 'd5 ~ . .'),
+      T('a4 ~ . d5', '. f#5 ~ .', '. e5 . d5', 'a4 ~ . .'),
+      T('e5 . g5 .', 'b5 ~ . a5', '. g5 . f#5', 'e5 ~ . .'),
+      T('c5 . e5 .', 'g5 ~ . e5', '. d5 . c5', 'e5 ~ . .'),
+      T('a4 . c5 .', 'e5 ~ . a5', '. g5 . e5', 'c5 ~ . .'),
+      T('b4 . d#5 .', 'f#5 ~ . b5', '. a5 . f#5', 'd#5 ~ . .'),
+      T('b5 ~ . g5', '. e5 ~ .', 'g5 . a5 .', 'b5 ~ . .'),
+      T('g5 ~ . e5', '. c5 ~ .', 'e5 . g5 .', 'a5 ~ . .'),
+      T('f#5 . d#5 .', 'b4 . d#5 .', 'f#5 . a5 .', 'b5 ~ . .'),
+      T('e5 ~ . b4', '. e5 . g5', 'e5 ~ . b4', 'e5 ~ ~ ~')
+    ],
+    akkorde: ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B', 'Em', 'C', 'B', 'Em'],
+    bass: 'walk', pad: 'lang', arp: 'tropfen', schlag: 'k...h...k...h.h.'
+  });
+
+  // --- klippe: frischer Wind über der Küste, A-Dur ---
+  M('klippe', {
+    bpm: 132,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'sine' },
+    laut: { mel: 0.18, bass: 0.15, pad: 0.03, arp: 0.03, zwei: 0.045, schlag: 0.14 },
+    mel: [
+      T('e5 . a5 .', 'c#6 ~ . a5', '. e5 . c#5', 'e5 ~ . .'),
+      T('b4 . e5 .', 'g#5 ~ . e5', '. b4 . g#4', 'b4 ~ . .'),
+      T('f#4 . a4 .', 'c#5 ~ . a4', '. f#4 . c#5', 'f#5 ~ . .'),
+      T('d5 . f#5 .', 'a5 ~ . f#5', '. d5 . a4', 'd5 ~ . .'),
+      T('a5 . c#6 .', 'e6 ~ . c#6', '. a5 . e5', 'c#6 ~ . .'),
+      T('b5 . e6 .', 'g#6 ~ . e6', '. b5 . g#5', 'e5 ~ . .'),
+      T('f#5 . a5 .', 'c#6 ~ . a5', '. f#5 . c#5', 'a5 ~ . .'),
+      T('d5 . f#5 .', 'a5 . d6 .', 'b5 . a5 .', 'f#5 ~ . .'),
+      T('b4 . d5 .', 'f#5 ~ . d5', '. b4 . f#5', 'b5 ~ . .'),
+      T('e5 . g#5 .', 'b5 ~ . g#5', '. e5 . b4', 'e5 ~ . .'),
+      T('d5 . f#5 .', 'a5 . b5 .', 'c#6 . a5 .', 'f#5 . e5 .'),
+      T('e5 . c#5 .', 'a4 . c#5 .', 'e5 . a5 .', 'a5 ~ ~ ~')
+    ],
+    akkorde: ['A', 'E', 'F#m', 'D', 'A', 'E', 'F#m', 'D', 'Bm', 'E', 'D', 'A'],
+    bass: 'treib', pad: 'weich', arp: 'achtel', schlag: 'k.h.s.h.k.h.s.hk', becken: true
+  });
+
+  // --- meer: ruhiges Hafenstück mit sanften Wellen, B-Moll ---
+  M('meer', {
+    bpm: 90,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'triangle' },
+    laut: { mel: 0.20, bass: 0.14, pad: 0.04, arp: 0.026, zwei: 0.05, schlag: 0.11 },
+    mel: [
+      T('b4 ~ . d5', '. f#5 ~ .', '. e5 . d5', 'b4 ~ . .'),
+      T('g4 ~ . b4', '. d5 ~ .', '. e5 . d5', 'b4 ~ . .'),
+      T('e4 ~ . g4', '. b4 ~ .', '. a4 . g4', 'e4 ~ . .'),
+      T('f#4 ~ . a4', '. c#5 ~ .', '. b4 . a4', 'f#4 ~ . .'),
+      T('d5 . f#5 .', 'b5 ~ . f#5', '. d5 . e5', 'f#5 ~ . .'),
+      T('d5 . g5 .', 'b5 ~ . g5', '. d5 . e5', 'g5 ~ . .'),
+      T('e5 . g5 .', 'b5 ~ . g5', '. e5 . f#5', 'g5 ~ . .'),
+      T('c#5 . f#5 .', 'a5 ~ . f#5', '. c#5 . e5', 'f#5 ~ . .'),
+      T('b5 . a5 .', 'g5 ~ . d5', '. e5 . g5', 'b4 ~ . .'),
+      T('a4 . c#5 .', 'e5 ~ . c#5', '. a4 . e5', 'a5 ~ . .'),
+      T('f#5 . d5 .', 'b4 . d5 .', 'f#5 . a5 .', 'b5 ~ . .'),
+      T('d5 ~ . b4', '. f#4 ~ .', 'b4 ~ . f#4', 'b4 ~ ~ ~')
+    ],
+    akkorde: ['Bm', 'G', 'Em', 'F#', 'Bm', 'G', 'Em', 'F#', 'G', 'A', 'Bm', 'Bm'],
+    bass: 'lang', pad: 'lang', arp: 'tropfen', schlag: 'k...h...s...h...'
+  });
+
+  // --- schnee: klare, funkelnde Wintermelodie, E-Dur ---
+  M('schnee', {
+    bpm: 96,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'sine' },
+    laut: { mel: 0.19, bass: 0.14, pad: 0.035, arp: 0.032, zwei: 0.05, schlag: 0.11 },
+    mel: [
+      T('e5 . g#5 .', 'b5 ~ . g#5', '. e5 . f#5', 'g#5 ~ . .'),
+      T('c#5 . e5 .', 'g#5 ~ . e5', '. c#5 . d#5', 'e5 ~ . .'),
+      T('a4 . c#5 .', 'e5 ~ . c#5', '. a4 . b4', 'c#5 ~ . .'),
+      T('b4 . d#5 .', 'f#5 ~ . d#5', '. b4 . c#5', 'd#5 ~ . .'),
+      T('g#5 . b5 .', 'e6 ~ . b5', '. g#5 . f#5', 'e5 ~ . .'),
+      T('e5 . g#5 .', 'c#6 ~ . g#5', '. e5 . d#5', 'c#5 ~ . .'),
+      T('a5 . c#6 .', 'e6 ~ . c#6', '. a5 . g#5', 'e5 ~ . .'),
+      T('b5 . d#6 .', 'f#6 ~ . d#6', '. b5 . a5', 'f#5 ~ . .'),
+      T('g#5 . e5 .', 'c#5 ~ . e5', '. g#5 . b5', 'c#6 ~ . .'),
+      T('a4 . e5 .', 'c#6 ~ . a5', '. e5 . c#5', 'a4 ~ . .'),
+      T('b4 . f#5 .', 'd#6 ~ . b5', '. f#5 . d#5', 'b4 . c#5 .'),
+      T('b5 . g#5 .', 'e5 . g#5 .', 'b5 . e6 .', 'e6 ~ ~ ~')
+    ],
+    akkorde: ['E', 'C#m', 'A', 'B', 'E', 'C#m', 'A', 'B', 'C#m', 'A', 'B', 'E'],
+    bass: 'walk', pad: 'lang', arp: 'achtel', schlag: 'k...h...k.h.h.h.'
+  });
+
+  // --- glut: feuriges, treibendes Stück, D-Moll ---
+  M('glut', {
+    bpm: 140,
+    wellen: { mel: 'square', bass: 'triangle', pad: 'sawtooth', arp: 'triangle', zwei: 'triangle' },
+    laut: { mel: 0.062, bass: 0.15, pad: 0.02, arp: 0.032, zwei: 0.04, schlag: 0.16 },
+    mel: [
+      T('d5 . f5 .', 'a5 . g5 .', 'f5 . e5 .', 'd5 ~ . .'),
+      T('bb4 . d5 .', 'f5 . e5 .', 'd5 . c5 .', 'bb4 ~ . .'),
+      T('c5 . e5 .', 'g5 . f5 .', 'e5 . d5 .', 'c5 ~ . .'),
+      T('a4 . c#5 .', 'e5 . g5 .', 'f5 . e5 .', 'c#5 ~ . .'),
+      T('a5 . d6 .', 'f6 ~ . d6', '. a5 . g5', 'f5 ~ . .'),
+      T('bb5 . d6 .', 'f6 ~ . d6', '. bb5 . a5', 'f5 ~ . .'),
+      T('c6 . e6 .', 'g6 ~ . e6', '. c6 . bb5', 'g5 ~ . .'),
+      T('a5 . c#6 .', 'e6 ~ . c#6', '. a5 . g5', 'e5 ~ . .'),
+      T('d5 . f5 .', 'a5 . d6 .', 'f6 . e6 .', 'd6 ~ . .'),
+      T('bb4 . d5 .', 'f5 . bb5 .', 'd6 . c6 .', 'bb5 ~ . .'),
+      T('a4 . c#5 .', 'e5 . a5 .', 'c#6 . e6 .', 'a6 ~ . .'),
+      T('d6 . a5 .', 'f5 . d5 .', 'a5 . f5 .', 'd5 ~ ~ ~')
+    ],
+    akkorde: ['Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'A', 'Dm'],
+    bass: 'treib', pad: 'puls', arp: 'sechzehntel', schlag: 'k.hks.h.k.hks.hh', becken: true
+  });
+
+  // --- fels: erdiger, standhafter Marsch, G-Moll ---
+  M('fels', {
+    bpm: 108,
+    wellen: { mel: 'triangle', bass: 'sawtooth', pad: 'triangle', arp: 'triangle', zwei: 'square' },
+    laut: { mel: 0.19, bass: 0.12, pad: 0.035, arp: 0.028, zwei: 0.035, schlag: 0.15 },
+    mel: [
+      T('g4 . bb4 .', 'd5 ~ . bb4', '. g4 . a4', 'bb4 ~ . .'),
+      T('eb5 . bb4 .', 'g4 ~ . bb4', '. eb5 . d5', 'bb4 ~ . .'),
+      T('d5 . f5 .', 'bb5 ~ . f5', '. d5 . c5', 'bb4 ~ . .'),
+      T('c5 . f5 .', 'a5 ~ . f5', '. c5 . bb4', 'a4 ~ . .'),
+      T('d5 . g5 .', 'bb5 ~ . g5', '. d5 . c5', 'bb4 ~ . .'),
+      T('eb5 . g5 .', 'bb5 ~ . g5', '. eb5 . d5', 'bb4 ~ . .'),
+      T('c5 . eb5 .', 'g5 ~ . eb5', '. c5 . d5', 'eb5 ~ . .'),
+      T('d5 . f#5 .', 'a5 ~ . f#5', '. d5 . c5', 'a4 ~ . .'),
+      T('g5 . bb5 .', 'd6 ~ . bb5', '. g5 . f5', 'd5 ~ . .'),
+      T('bb4 . eb5 .', 'g5 ~ . bb5', '. g5 . f5', 'eb5 ~ . .'),
+      T('d5 . a5 .', 'f#5 . a5 .', 'd6 . c6 .', 'a5 . f#5 .'),
+      T('g5 . d5 .', 'bb4 . d5 .', 'g5 ~ . d5', 'g4 ~ ~ ~')
+    ],
+    akkorde: ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm', 'D', 'Gm', 'Eb', 'D', 'Gm'],
+    bass: 'treib', pad: 'puls', arp: 'offbeat', schlag: 'k...t...k...t.h.'
+  });
+
+  // --- schatten: leise und rätselhaft, A-Moll ---
+  M('schatten', {
+    bpm: 96,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'triangle', arp: 'triangle', zwei: 'sine' },
+    laut: { mel: 0.21, bass: 0.13, pad: 0.038, arp: 0.028, zwei: 0.045, schlag: 0.10 },
+    mel: [
+      T('a4 . . e5', '. . d5 .', 'c5 . . b4', 'a4 ~ . .'),
+      T('f4 . . c5', '. . bb4 .', 'a4 . . g4', 'f4 ~ . .'),
+      T('d5 . . a5', '. . g5 .', 'f5 . . e5', 'd5 ~ . .'),
+      T('e4 . . b4', '. . a4 .', 'g#4 . . b4', 'e5 ~ . .'),
+      T('a5 . . e5', '. . c5 .', 'e5 . . a5', 'a5 ~ . .'),
+      T('f5 . . c5', '. . a4 .', 'c5 . . f5', 'f5 ~ . .'),
+      T('d5 . . f5', '. . a5 .', 'g5 . . f5', 'e5 ~ . .'),
+      T('e5 . . g#5', '. . b5 .', 'a5 . . g#5', 'b4 ~ . .'),
+      T('c5 . e5 .', 'a5 ~ . e5', '. c5 . b4', 'a4 ~ . .'),
+      T('a4 . c5 .', 'f5 ~ . c5', '. a4 . g4', 'f4 ~ . .'),
+      T('b4 . e5 .', 'g#5 ~ . e5', '. b4 . d5', 'e5 ~ . .'),
+      T('a4 ~ . e4', '. a4 ~ .', 'e5 ~ . b4', 'a4 ~ ~ ~')
+    ],
+    akkorde: ['Am', 'F', 'Dm', 'E', 'Am', 'F', 'Dm', 'E', 'Am', 'F', 'E', 'Am'],
+    bass: 'lang', pad: 'lang', arp: 'tropfen', schlag: 'k...h.h.k...h.h.'
+  });
+
+  // --- himmel: weites, erhabenes Himmelsturm-Thema, D-Dur ---
+  M('himmel', {
+    bpm: 92,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'sine' },
+    laut: { mel: 0.19, bass: 0.14, pad: 0.045, arp: 0.03, zwei: 0.05, schlag: 0.11 },
+    mel: [
+      T('d5 ~ ~ .', 'a5 ~ ~ .', 'f#5 ~ ~ .', 'a5 ~ ~ .'),
+      T('b5 ~ ~ .', 'f#5 ~ ~ .', 'd5 ~ ~ .', 'f#5 ~ ~ .'),
+      T('g5 ~ ~ .', 'b5 ~ ~ .', 'a5 ~ ~ .', 'g5 ~ ~ .'),
+      T('e5 ~ ~ .', 'a5 ~ ~ .', 'g5 ~ ~ .', 'e5 ~ ~ .'),
+      T('f#5 . a5 .', 'd6 ~ . a5', 'f#5 . a5 .', 'd6 ~ . .'),
+      T('c#5 . f#5 .', 'a5 ~ . f#5', 'c#5 . f#5 .', 'a5 ~ . .'),
+      T('b4 . d5 .', 'g5 ~ . d5', 'b4 . e5 .', 'b5 ~ . .'),
+      T('c#5 . e5 .', 'a5 ~ . e5', 'c#5 . e5 .', 'a5 . b5 .'),
+      T('d5 . g5 .', 'b5 ~ . g5', 'd5 . g5 .', 'b5 ~ . .'),
+      T('e5 . a5 .', 'c#6 ~ . a5', 'e5 . a5 .', 'c#6 . e6 .'),
+      T('d6 . b5 .', 'f#5 ~ . b5', 'd6 . b5 .', 'f#5 . a5 .'),
+      T('a5 ~ ~ .', 'f#5 ~ . d5', 'a5 ~ ~ .', 'd6 ~ ~ ~')
+    ],
+    akkorde: ['D', 'Bm', 'G', 'A', 'D', 'F#m', 'G', 'A', 'G', 'A', 'Bm', 'D'],
+    bass: 'walk', pad: 'lang', arp: 'achtel', schlag: 'k...h...s...h.h.', becken: true
+  });
+
+  // --- arena: stolzes, mitreißendes Arena-Thema, C-Moll ---
+  M('arena', {
+    bpm: 138,
+    wellen: { mel: 'square', bass: 'triangle', pad: 'sawtooth', arp: 'triangle', zwei: 'triangle' },
+    laut: { mel: 0.062, bass: 0.15, pad: 0.02, arp: 0.03, zwei: 0.05, schlag: 0.16 },
+    mel: [
+      T('c5 . c5 .', 'eb5 . d5 .', 'c5 . g4 .', 'c5 ~ d5 ~'),
+      T('ab4 . c5 .', 'eb5 . d5 .', 'c5 . ab4 .', 'c5 ~ . .'),
+      T('bb4 . eb5 .', 'g5 . f5 .', 'eb5 . bb4 .', 'eb5 ~ . .'),
+      T('f5 . f5 .', 'bb5 . ab5 .', 'f5 . d5 .', 'f5 ~ . .'),
+      T('c5 . eb5 .', 'g5 . c6 .', 'bb5 . g5 .', 'eb5 ~ . .'),
+      T('ab5 . eb5 .', 'c5 . eb5 .', 'ab5 . g5 .', 'f5 ~ . .'),
+      T('f5 . ab5 .', 'c6 ~ . ab5', '. f5 . c5', 'f5 ~ . .'),
+      T('g5 . d5 .', 'b4 . d5 .', 'g5 . f5 .', 'd5 ~ . .'),
+      T('c5 . g5 .', 'c6 ~ . g5', '. eb5 . g5', 'c6 ~ . .'),
+      T('ab5 . c6 .', 'eb6 ~ . c6', '. ab5 . g5', 'f5 ~ . .'),
+      T('eb5 . g5 .', 'bb5 ~ . g5', '. eb5 . f5', 'g5 ~ . .'),
+      T('bb4 . d5 .', 'f5 ~ . d5', '. bb4 . c5', 'd5 ~ . .'),
+      T('c5 . f5 .', 'ab5 . c6 .', 'f5 . ab5 .', 'c6 ~ . .'),
+      T('d5 . g5 .', 'b5 . d6 .', 'g5 . b5 .', 'd6 ~ . .'),
+      T('eb6 . c6 .', 'g5 . eb5 .', 'c6 . g5 .', 'eb5 . c5 .'),
+      T('c5 . eb5 .', 'g5 . c6 .', 'g5 ~ . eb5', 'c5 ~ ~ ~')
+    ],
+    akkorde: ['Cm', 'Ab', 'Eb', 'Bb', 'Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Eb', 'Bb', 'Fm', 'G', 'Cm', 'Cm'],
+    bass: 'treib', pad: 'puls', arp: 'sechzehntel', schlag: 'k.hks.h.k.hks.hh', becken: true
+  });
+
+  // --- kampf: schnelles, spannendes Kampfthema, E-Moll ---
+  M('kampf', {
+    bpm: 150,
+    wellen: { mel: 'square', bass: 'triangle', pad: 'sawtooth', arp: 'triangle', zwei: 'triangle' },
+    laut: { mel: 0.06, bass: 0.15, pad: 0.02, arp: 0.032, zwei: 0.035, schlag: 0.16 },
+    mel: [
+      T('e5 . e5 .', 'g5 . e5 .', 'f#5 . e5 .', 'b4 ~ d5 ~'),
+      T('c5 . c5 .', 'e5 . c5 .', 'd5 . c5 .', 'g4 ~ b4 ~'),
+      T('d5 . d5 .', 'g5 . d5 .', 'e5 . d5 .', 'b4 ~ d5 ~'),
+      T('a4 . a4 .', 'd5 . f#5 .', 'e5 . d5 .', 'a4 ~ . .'),
+      T('e5 . b5 .', 'e6 . b5 .', 'g5 . f#5 .', 'e5 ~ . .'),
+      T('c5 . g5 .', 'c6 . g5 .', 'e5 . d5 .', 'c5 ~ . .'),
+      T('a4 . e5 .', 'a5 . e5 .', 'g5 . e5 .', 'c5 ~ . .'),
+      T('b4 . f#5 .', 'b5 . f#5 .', 'a5 . f#5 .', 'd#5 ~ . .'),
+      T('g5 . b5 .', 'e6 ~ . b5', '. g5 . f#5', 'e5 ~ . .'),
+      T('e5 . g5 .', 'c6 ~ . g5', '. e5 . d5', 'c5 ~ . .'),
+      T('d5 . g5 .', 'b5 ~ . g5', '. d5 . e5', 'b4 ~ . .'),
+      T('a4 . d5 .', 'f#5 ~ . d5', '. a4 . c5', 'd5 ~ . .'),
+      T('b5 . e6 .', 'b5 . g5 .', 'e6 . b5 .', 'g5 . e5 .'),
+      T('c6 . g5 .', 'e5 . c5 .', 'g5 . e5 .', 'c5 . g4 .'),
+      T('b4 . d#5 .', 'f#5 . a5 .', 'b5 . a5 .', 'f#5 . d#5 .'),
+      T('e5 . g5 .', 'b5 . e6 .', 'b5 ~ . g5', 'e5 ~ ~ ~')
+    ],
+    akkorde: ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B', 'Em', 'C', 'G', 'D', 'Em', 'C', 'B', 'Em'],
+    bass: 'treib', pad: 'puls', arp: 'sechzehntel', schlag: 'k.h.s.h.kks.s.hh', becken: true
+  });
+
+  // --- boss: dramatisches, drängendes Finalthema, D-Moll ---
+  M('boss', {
+    bpm: 162,
+    wellen: { mel: 'square', bass: 'sawtooth', pad: 'square', arp: 'triangle', zwei: 'triangle' },
+    laut: { mel: 0.06, bass: 0.12, pad: 0.018, arp: 0.032, zwei: 0.035, schlag: 0.17 },
+    mel: [
+      T('d5 . f5 .', 'a5 . g5 .', 'f5 . e5 .', 'd5 . a4 .'),
+      T('bb4 . d5 .', 'f5 . e5 .', 'd5 . c5 .', 'bb4 ~ . .'),
+      T('g4 . bb4 .', 'd5 . c5 .', 'bb4 . a4 .', 'g4 . d5 .'),
+      T('a4 . c#5 .', 'e5 . g5 .', 'f5 . e5 .', 'c#5 . a4 .'),
+      T('d5 . f5 .', 'a5 . d6 .', 'c6 . bb5 .', 'a5 ~ . .'),
+      T('bb5 . f5 .', 'd5 . f5 .', 'bb5 . a5 .', 'g5 ~ . .'),
+      T('g5 . d5 .', 'bb4 . d5 .', 'g5 . f5 .', 'd5 ~ . .'),
+      T('a5 . e5 .', 'c#5 . e5 .', 'a5 . g5 .', 'e5 . c#5 .'),
+      T('f5 . a5 .', 'd6 . a5 .', 'f6 . e6 .', 'd6 ~ . .'),
+      T('d6 . bb5 .', 'f5 . bb5 .', 'd6 . c6 .', 'bb5 ~ . .'),
+      T('bb5 . g5 .', 'd5 . g5 .', 'bb5 . a5 .', 'g5 ~ . .'),
+      T('a5 . c#6 .', 'e6 . c#6 .', 'a5 . g5 .', 'e5 ~ . .'),
+      T('a5 . d6 .', 'f6 . d6 .', 'a5 . d6 .', 'f6 . e6 .'),
+      T('bb5 . d6 .', 'f6 . d6 .', 'bb5 . d6 .', 'f6 . e6 .'),
+      T('a5 . c#6 .', 'e6 . c#6 .', 'g6 . e6 .', 'c#6 . a5 .'),
+      T('d6 . a5 .', 'f5 . d5 .', 'a5 ~ . f5', 'd5 ~ ~ ~')
+    ],
+    akkorde: ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'A', 'Dm'],
+    bass: 'treib', pad: 'puls', arp: 'sechzehntel', schlag: 'k.hks.hkk.hks.hh', becken: true
+  });
+
+  // --- frieden: sanftes Ruhestück, F-Dur ---
+  M('frieden', {
+    bpm: 84,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'triangle' },
+    laut: { mel: 0.20, bass: 0.13, pad: 0.045, arp: 0.028, zwei: 0.05, schlag: 0.09 },
+    mel: [
+      T('f5 ~ . a5', '. g5 ~ .', 'f5 . c5 ~', 'a4 ~ . .'),
+      T('g5 ~ . e5', '. c5 ~ .', 'e5 . g5 ~', 'f5 ~ . .'),
+      T('a5 ~ . f5', '. d5 ~ .', 'f5 . a5 ~', 'g5 ~ . .'),
+      T('f5 ~ . d5', '. bb4 ~ .', 'd5 . f5 ~', 'd5 ~ . .'),
+      T('a4 ~ . c5', '. f5 ~ .', 'a5 . g5 ~', 'f5 ~ . .'),
+      T('e5 ~ . g5', '. c5 ~ .', 'e5 . g5 ~', 'e5 ~ . .'),
+      T('d5 ~ . f5', '. bb5 ~ .', 'a5 . g5 ~', 'e5 ~ . .'),
+      T('f5 ~ . c5', '. a4 ~ .', 'c5 . f5 ~', 'f5 ~ . .'),
+      T('d5 . f5 .', 'a5 ~ . f5', '. d5 . e5', 'f5 ~ . .'),
+      T('bb4 . d5 .', 'f5 ~ . d5', '. bb4 . c5', 'd5 ~ . .'),
+      T('c5 . e5 .', 'g5 ~ . e5', '. c5 . e5', 'g5 ~ . .'),
+      T('f5 ~ . a5', '. g5 ~ .', 'f5 ~ . c5', 'f5 ~ ~ ~')
+    ],
+    akkorde: ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'F', 'Dm', 'Bb', 'C', 'F'],
+    bass: 'lang', pad: 'lang', arp: 'tropfen', schlag: 'k...h...k...h.h.'
+  });
+
+  // --- ende: feierlicher Abspann mit Fanfare, C-Dur ---
+  M('ende', {
+    bpm: 96,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'triangle' },
+    laut: { mel: 0.19, bass: 0.15, pad: 0.04, arp: 0.03, zwei: 0.055, schlag: 0.13 },
+    mel: [
+      T('e5 ~ . g5', '. e5 ~ .', 'd5 . c5 ~', 'e5 ~ . .'),
+      T('a5 ~ . e5', '. c5 ~ .', 'e5 . a5 ~', 'g5 ~ . .'),
+      T('f5 ~ . a5', '. c5 ~ .', 'f5 . e5 ~', 'd5 ~ . .'),
+      T('d5 ~ . g5', '. b4 ~ .', 'd5 . g5 ~', 'f5 ~ e5 ~'),
+      T('e5 . g5 .', 'c6 ~ . g5', '. e5 . g5', 'c6 ~ . .'),
+      T('a5 . c6 .', 'e6 ~ . c6', '. a5 . g5', 'e5 ~ . .'),
+      T('f5 . a5 .', 'c6 ~ . a5', '. f5 . g5', 'a5 ~ . .'),
+      T('g5 . b5 .', 'd6 ~ . b5', '. g5 . a5', 'b5 ~ . .'),
+      T('a5 . c6 .', 'f6 ~ . c6', '. a5 . c6', 'f6 ~ . .'),
+      T('b5 . d6 .', 'g6 ~ . d6', '. b5 . d6', 'g6 ~ . .'),
+      T('c6 . e6 .', 'a5 ~ . e5', '. c6 . b5', 'a5 ~ . .'),
+      T('f5 . a5 .', 'c6 ~ . a5', '. f5 . g5', 'a5 ~ . .'),
+      T('e6 . c6 .', 'g5 . e5 .', 'c6 . g5 .', 'e5 ~ . .'),
+      T('d6 . b5 .', 'g5 . d5 .', 'b5 . g5 .', 'd5 ~ . .'),
+      T('c6 . a5 .', 'f5 . c5 .', 'a5 ~ . f5', 'c6 ~ . .'),
+      T('g5 . c6 .', 'e6 ~ . c6', 'g5 ~ . e5', 'c5 ~ ~ ~')
+    ],
+    akkorde: ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'G', 'F', 'G', 'Am', 'F', 'C', 'G', 'F', 'C'],
+    bass: 'walk', pad: 'lang', arp: 'achtel', schlag: 'k...h...k.h.s.h.', becken: true
+  });
+
+  // --- traurig: leise und getragen, A-Moll ---
+  M('traurig', {
+    bpm: 70,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'triangle' },
+    laut: { mel: 0.20, bass: 0.12, pad: 0.045, arp: 0.022, zwei: 0.04, schlag: 0.08 },
+    mel: [
+      T('e5 ~ ~ .', 'c5 ~ ~ .', 'a4 ~ ~ .', 'b4 ~ c5 ~'),
+      T('a4 ~ ~ .', 'f4 ~ ~ .', 'c5 ~ ~ .', 'a4 ~ ~ .'),
+      T('g4 ~ ~ .', 'e4 ~ ~ .', 'c5 ~ ~ .', 'e5 ~ ~ .'),
+      T('d5 ~ ~ .', 'b4 ~ ~ .', 'g4 ~ ~ .', 'b4 ~ ~ .'),
+      T('e5 ~ ~ .', 'a5 ~ ~ .', 'g5 ~ ~ .', 'e5 ~ ~ .'),
+      T('f5 ~ ~ .', 'd5 ~ ~ .', 'a4 ~ ~ .', 'd5 ~ ~ .'),
+      T('e5 ~ ~ .', 'b4 ~ ~ .', 'g#4 ~ ~ .', 'b4 ~ ~ .'),
+      T('a4 ~ ~ .', 'e5 ~ ~ .', 'c5 ~ ~ .', 'a4 ~ ~ .'),
+      T('c5 . e5 .', 'a5 ~ . e5', '. c5 . b4', 'a4 ~ . .'),
+      T('f4 . a4 .', 'c5 ~ . a4', '. f4 . e4', 'd4 ~ . .'),
+      T('e4 . g#4 .', 'b4 ~ . g#4', '. e4 . b4', 'e5 ~ . .'),
+      T('a4 ~ . e4', '. a4 ~ .', 'e5 ~ . c5', 'a4 ~ ~ ~')
+    ],
+    akkorde: ['Am', 'F', 'C', 'G', 'Am', 'Dm', 'E', 'Am', 'Am', 'F', 'E', 'Am'],
+    bass: 'lang', pad: 'lang', arp: 'tropfen'
+  });
+
+  // --- nebel: geheimnisvolles Stück für Nebelwege und Schattenkamm, C-Moll ---
+  M('nebel', {
+    bpm: 90,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'triangle', arp: 'triangle', zwei: 'sine' },
+    laut: { mel: 0.19, bass: 0.13, pad: 0.038, arp: 0.03, zwei: 0.04, schlag: 0.10 },
+    mel: [
+      T('c5 ~ . .', '. eb5 ~ .', '. g5 ~ .', 'f5 ~ eb5 ~'),
+      T('ab4 ~ . .', '. c5 ~ .', '. eb5 ~ .', 'd5 ~ c5 ~'),
+      T('f4 ~ . .', '. ab4 ~ .', '. c5 ~ .', 'bb4 ~ ab4 ~'),
+      T('g4 ~ . .', '. b4 ~ .', '. d5 ~ .', 'c5 ~ b4 ~'),
+      T('g5 ~ . .', '. eb5 ~ .', '. c5 ~ .', 'd5 ~ eb5 ~'),
+      T('c6 ~ . .', '. ab5 ~ .', '. eb5 ~ .', 'f5 ~ g5 ~'),
+      T('c#5 ~ . .', '. f5 ~ .', '. g#5 ~ .', 'f5 ~ . .'),
+      T('d5 ~ . .', '. g5 ~ .', '. b5 ~ .', 'a5 ~ g5 ~'),
+      T('eb5 . g5 .', 'c6 ~ . g5', '. eb5 . d5', 'c5 ~ . .'),
+      T('c5 . eb5 .', 'ab5 ~ . eb5', '. c5 . bb4', 'ab4 ~ . .'),
+      T('f4 . ab4 .', 'c5 . f5 .', 'ab5 . g5 .', 'f5 ~ . .'),
+      T('c5 ~ . g4', '. c5 ~ .', 'eb5 ~ . c5', 'c5 ~ ~ ~')
+    ],
+    akkorde: ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'C#', 'G', 'Cm', 'Ab', 'Fm', 'Cm'],
+    bass: 'lang', pad: 'lang', arp: 'tropfen', schlag: 'k...h.h.k...h.h.'
+  });
+
+  // --- wolke: luftig-leichtes Stück für Himmelswege, G-Dur ---
+  M('wolke', {
+    bpm: 116,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'sine' },
+    laut: { mel: 0.19, bass: 0.14, pad: 0.035, arp: 0.03, zwei: 0.045, schlag: 0.12 },
+    mel: [
+      T('g5 . b5 .', 'd6 ~ . b5', '. g5 . a5', 'b5 ~ . .'),
+      T('e5 . g5 .', 'b5 ~ . g5', '. e5 . f#5', 'g5 ~ . .'),
+      T('c5 . e5 .', 'g5 ~ . e5', '. c5 . d5', 'e5 ~ . .'),
+      T('d5 . f#5 .', 'a5 ~ . f#5', '. d5 . e5', 'f#5 ~ . .'),
+      T('d6 . b5 .', 'g5 . b5 .', 'd6 . e6 .', 'd6 ~ . .'),
+      T('b5 . g5 .', 'e5 . g5 .', 'b5 . d6 .', 'b5 ~ . .'),
+      T('c6 . g5 .', 'e5 . g5 .', 'c6 . b5 .', 'a5 ~ . .'),
+      T('a5 . f#5 .', 'd5 . f#5 .', 'a5 . c6 .', 'b5 ~ . .'),
+      T('e5 . b5 .', 'g5 ~ . b5', '. e5 . f#5', 'g5 ~ . .'),
+      T('c5 . g5 .', 'e5 ~ . g5', '. c5 . d5', 'e5 ~ . .'),
+      T('d5 . a5 .', 'f#5 . a5 .', 'd6 . c6 .', 'a5 . f#5 .'),
+      T('g5 . d5 .', 'b4 . d5 .', 'g5 ~ . d5', 'g5 ~ ~ ~')
+    ],
+    akkorde: ['G', 'Em', 'C', 'D', 'G', 'Em', 'C', 'D', 'Em', 'C', 'D', 'G'],
+    bass: 'puls', pad: 'weich', arp: 'achtel', schlag: 'k...h.h.s...h.h.'
+  });
+
+  // --- sonne: sonniges, fröhliches Stück für Küste und Inseln, A-Dur ---
+  M('sonne', {
+    bpm: 122,
+    wellen: { mel: 'triangle', bass: 'triangle', pad: 'sine', arp: 'sine', zwei: 'square' },
+    laut: { mel: 0.19, bass: 0.15, pad: 0.032, arp: 0.03, zwei: 0.025, schlag: 0.14 },
+    mel: [
+      T('a5 . c#6 .', 'e6 ~ . c#6', '. a5 . b5', 'c#6 ~ . .'),
+      T('f#5 . a5 .', 'c#6 ~ . a5', '. f#5 . g#5', 'a5 ~ . .'),
+      T('d5 . f#5 .', 'a5 ~ . f#5', '. d5 . e5', 'f#5 ~ . .'),
+      T('e5 . g#5 .', 'b5 ~ . g#5', '. e5 . f#5', 'g#5 ~ . .'),
+      T('c#6 . e6 .', 'a6 ~ . e6', '. c#6 . b5', 'a5 ~ . .'),
+      T('a5 . c#6 .', 'f#6 ~ . c#6', '. a5 . g#5', 'f#5 ~ . .'),
+      T('d6 . a5 .', 'f#5 . a5 .', 'd6 . c#6 .', 'b5 ~ . .'),
+      T('b5 . g#5 .', 'e5 . g#5 .', 'b5 . a5 .', 'g#5 ~ . .'),
+      T('f#5 . a5 .', 'c#6 . f#6 .', 'e6 . c#6 .', 'a5 ~ . .'),
+      T('d5 . f#5 .', 'a5 . d6 .', 'c#6 . a5 .', 'f#5 ~ . .'),
+      T('e5 . b5 .', 'g#5 . b5 .', 'e6 . d6 .', 'b5 . g#5 .'),
+      T('a5 . e5 .', 'c#5 . e5 .', 'a5 . c#6 .', 'a6 ~ ~ ~')
+    ],
+    akkorde: ['A', 'F#m', 'D', 'E', 'A', 'F#m', 'D', 'E', 'F#m', 'D', 'E', 'A'],
+    bass: 'treib', pad: 'weich', arp: 'achtel', schlag: 'k.hhs.h.k.hhs.h.', becken: true
+  });
+
+  // --- tiefe: ruhiges Höhlen- und Tiefen-Stück, F#-Moll ---
+  M('tiefe', {
+    bpm: 96,
+    wellen: { mel: 'sine', bass: 'triangle', pad: 'triangle', arp: 'triangle', zwei: 'sine' },
+    laut: { mel: 0.20, bass: 0.14, pad: 0.04, arp: 0.028, zwei: 0.045, schlag: 0.10 },
+    mel: [
+      T('f#4 ~ . a4', '. c#5 ~ .', '. b4 . a4', 'f#4 ~ . .'),
+      T('d4 ~ . f#4', '. a4 ~ .', '. b4 . a4', 'f#4 ~ . .'),
+      T('b4 ~ . d5', '. f#5 ~ .', '. e5 . d5', 'b4 ~ . .'),
+      T('c#5 ~ . e5', '. g#5 ~ .', '. f#5 . e5', 'c#5 ~ . .'),
+      T('a4 . c#5 .', 'f#5 ~ . c#5', '. a4 . b4', 'c#5 ~ . .'),
+      T('a4 . d5 .', 'f#5 ~ . d5', '. a4 . b4', 'd5 ~ . .'),
+      T('b4 . d5 .', 'f#5 ~ . d5', '. b4 . c#5', 'd5 ~ . .'),
+      T('c#5 . e5 .', 'g#5 ~ . e5', '. c#5 . d#5', 'e5 ~ . .'),
+      T('c#6 ~ . a5', '. f#5 ~ .', 'a5 . c#6 .', 'e6 ~ . .'),
+      T('d6 ~ . a5', '. f#5 ~ .', 'a5 . d6 .', 'c#6 ~ . .'),
+      T('c#6 . g#5 .', 'e5 . c#5 .', 'e5 . g#5 .', 'c#6 ~ . .'),
+      T('a5 ~ . f#5', '. c#5 ~ .', 'f#5 ~ . a4', 'f#5 ~ ~ ~')
+    ],
+    akkorde: ['F#m', 'D', 'Bm', 'C#', 'F#m', 'D', 'Bm', 'C#', 'F#m', 'D', 'C#', 'F#m'],
+    bass: 'lang', pad: 'lang', arp: 'tropfen', schlag: 'k...t...k...t.h.'
+  });
+
+  // Pflichtliste laut Vertrag, dazu vier neue Stücke für die erweiterte Welt.
   var PFLICHT = ['titel', 'dorf', 'wiese', 'wald', 'klippe', 'meer', 'schnee',
     'glut', 'fels', 'schatten', 'himmel', 'arena', 'kampf', 'boss', 'frieden',
     'ende', 'traurig'];
+  var ZUSATZ = ['nebel', 'wolke', 'sonne', 'tiefe'];
 
   /* ============================================================
    * 3. Prüfung der Notendaten
@@ -454,6 +988,29 @@
       for (var i = 0; i < def.mel.length; i++) {
         var toks = String(def.mel[i]).trim().split(/\s+/);
         if (toks.length !== 16) PROBLEME.push(name + ': Melodie-Takt ' + (i + 1) + ' hat ' + toks.length + ' Schritte statt 16');
+        for (var tn = 0; tn < toks.length; tn++) {
+          if (toks[tn] === '.' || toks[tn] === '~' || toks[tn] === '-') continue;
+          var teile = toks[tn].split('+');
+          for (var tp = 0; tp < teile.length; tp++) {
+            if (noteZuMidi(teile[tp]) === null) PROBLEME.push(name + ': unbekannte Note "' + toks[tn] + '" in Takt ' + (i + 1));
+          }
+        }
+      }
+      if (def.zwei) {
+        for (var iz = 0; iz < def.zwei.length; iz++) {
+          var toksZ = String(def.zwei[iz]).trim().split(/\s+/);
+          if (toksZ.length !== 16) PROBLEME.push(name + ': Gegenstimme-Takt ' + (iz + 1) + ' hat ' + toksZ.length + ' Schritte statt 16');
+          for (var zn = 0; zn < toksZ.length; zn++) {
+            if (toksZ[zn] === '.' || toksZ[zn] === '~' || toksZ[zn] === '-') continue;
+            var teileZ = toksZ[zn].split('+');
+            for (var zp = 0; zp < teileZ.length; zp++) {
+              if (noteZuMidi(teileZ[zp]) === null) PROBLEME.push(name + ': unbekannte Gegenstimme "' + toksZ[zn] + '" in Takt ' + (iz + 1));
+            }
+          }
+        }
+      }
+      if (def.arp && ['sechzehntel', 'achtel', 'tropfen', 'offbeat', 'ruhig', 'kein'].indexOf(def.arp) < 0) {
+        PROBLEME.push(name + ': unbekanntes Arpeggio "' + def.arp + '"');
       }
       if (def.schlag) {
         var s = schlagTokens(def.schlag);
@@ -555,6 +1112,32 @@
       }
     }
 
+    // --- Zweite Melodie (Gegenstimme, z. B. Horn oder Flöte) ---
+    if (def.zwei) {
+      var welleZwei = (def.wellen && def.wellen.zwei) || 'triangle';
+      var lautZwei = (def.laut && def.laut.zwei) || 0.06;
+      for (var bz = 0; bz < def.zwei.length && bz < bars; bz++) {
+        var toksZ = taktTokens(def.zwei[bz]);
+        for (var sz = 0; sz < 16; sz++) {
+          var tokZ = toksZ[sz];
+          if (tokZ === '.' || tokZ === '-' || tokZ === '~') continue;
+          var haltZ = 1;
+          while (sz + haltZ < 16 && toksZ[sz + haltZ] === '~' && haltZ < 8) haltZ++;
+          var teileZ = tokZ.split('+');
+          var frZ = [];
+          for (var nz = 0; nz < teileZ.length; nz++) {
+            var mz = noteZuMidi(teileZ[nz]);
+            if (mz !== null) frZ.push(hz(mz));
+          }
+          if (!frZ.length) continue;
+          plan[bz * 16 + sz].push({
+            s: 'zwei', f: frZ, d: Math.max(0.07, haltZ * schrittDauer * 0.96),
+            w: welleZwei, v: lautZwei, a: 0.02, r: 0.09
+          });
+        }
+      }
+    }
+
     // --- Bass, Akkorde und Schlagzeug für jeden Takt ---
     var schlagToks = def.schlag ? schlagTokens(def.schlag) : null;
 
@@ -625,6 +1208,36 @@
               padSetze(plan, bar, start, Math.max(1.5, padLaenge), noten, schrittDauer, wellePad, lautPad);
             }
           }
+
+          // ----- Arpeggio: wandernde Akkordtöne für mehr Glanz -----
+          if (def.arp && def.arp !== 'kein') {
+            var arpMuster = def.arp;
+            var arpWelle = (def.wellen && def.wellen.arp) || 'sine';
+            var arpLaut = (def.laut && def.laut.arp) || 0.03;
+            var stufen = [0, 1, 2, 3, 2, 1, 2, 3, 1, 2, 3, 2, 1, 0, 1, 2];
+            var schritte = [];
+            if (arpMuster === 'sechzehntel') { for (var a1 = 0; a1 < 16; a1++) schritte.push(a1); }
+            else if (arpMuster === 'achtel') { for (var a2 = 0; a2 < 16; a2 += 2) schritte.push(a2); }
+            else if (arpMuster === 'tropfen') { schritte = [0, 3, 6, 8, 11, 14]; }
+            else if (arpMuster === 'offbeat') { schritte = [2, 6, 10, 14]; }
+            else { schritte = [0, 4, 8, 12]; }
+            var inter = ab.info.intervalle;
+            var akkToene = [];
+            for (var at = 0; at < 4; at++) {
+              var iv = inter[at % inter.length];
+              if (at === 3) iv = 12;
+              akkToene.push(hz(72 + pc + iv));
+            }
+            for (var as = 0; as < schritte.length; as++) {
+              var pos = start + schritte[as];
+              if (pos >= start + len) continue;
+              var tonF = akkToene[stufen[(schritte[as] + bar * 3) % stufen.length] % 4];
+              plan[bar * 16 + pos].push({
+                s: 'arp', f: [tonF], d: Math.max(0.05, schrittDauer * 1.8),
+                w: arpWelle, v: arpLaut, a: 0.008, r: 0.06
+              });
+            }
+          }
         }
       }
 
@@ -632,10 +1245,14 @@
       if (schlagToks) {
         for (var z = 0; z < 16; z++) {
           var art = schlagToks[z];
-          if (art === 'k' || art === 's' || art === 'h' || art === 't') {
+          if ('kshotcrq'.indexOf(art) >= 0) {
             plan[bar * 16 + z].push({ s: 'schlag', p: art, v: lautSchlag, d: 0.1 });
           }
         }
+      }
+      // Ein Beckenschlag am Anfang jeder achten Taktes lockert den Rhythmus auf.
+      if (def.becken && bar % 8 === 0) {
+        plan[bar * 16].push({ s: 'schlag', p: 'c', v: lautSchlag, d: 0.1 });
       }
     }
 
@@ -831,20 +1448,27 @@
   }
 
   // --- Schlagzeugklänge --------------------------------------------------
+  // k = Bassdrum, s = Snare, h = geschlossene Hi-Hat, o = offene Hi-Hat,
+  // t = Tom, c = Becken, r = Rimshot, q = Shaker.
   function schlagTon(c, ziel, t, art, vol) {
     if (art === 'k') {
-      // Trommel: kurzer Sinaiton, der nach unten gleitet
-      gleitTon(c, ziel, t, 150, 55, 0.14, 'sine', vol * 1.25);
+      gleitTon(c, ziel, t, 165, 48, 0.17, 'sine', vol * 1.35);
     } else if (art === 's') {
-      // Snare: Rauschen plus kurzer Ton
-      rausch(c, ziel, t, 0.11, vol * 0.85);
-      gleitTon(c, ziel, t, 190, 115, 0.09, 'triangle', vol * 0.55);
+      rausch(c, ziel, t, 0.13, vol * 0.85);
+      gleitTon(c, ziel, t, 210, 120, 0.09, 'triangle', vol * 0.55);
     } else if (art === 'h') {
-      // Hi-Hat: sehr kurzes, leises Rauschen
-      rausch(c, ziel, t, 0.03, vol * 0.42);
+      rausch(c, ziel, t, 0.035, vol * 0.40);
+    } else if (art === 'o') {
+      rausch(c, ziel, t, 0.16, vol * 0.34);
     } else if (art === 't') {
-      // Tom: dunkler, weicher Ton
-      gleitTon(c, ziel, t, 170, 90, 0.12, 'sine', vol * 1.0);
+      gleitTon(c, ziel, t, 170, 88, 0.14, 'sine', vol * 1.0);
+    } else if (art === 'c') {
+      rausch(c, ziel, t, 0.55, vol * 0.38);
+      gleitTon(c, ziel, t, 2400, 900, 0.35, 'triangle', vol * 0.12);
+    } else if (art === 'r') {
+      gleitTon(c, ziel, t, 1100, 760, 0.035, 'triangle', vol * 0.55);
+    } else if (art === 'q') {
+      rausch(c, ziel, t, 0.09, vol * 0.20);
     }
   }
 
@@ -1119,7 +1743,7 @@
     },
 
     // Für Tests: Namen aller Stücke und Klänge.
-    tracks: function () { return PFLICHT.slice(); },
+    tracks: function () { return PFLICHT.concat(ZUSATZ); },
     klaenge: function () {
       var liste = [];
       for (var k in KLAENGE) {
