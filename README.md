@@ -1,10 +1,11 @@
 # Auraland – Die Erinnerung der Kristalle
 
 Ein vollständiges Monster-Sammel-Rollenspiel im Browser, entstanden aus dem Prototyp
-`auraland.html`. Alles läuft ohne Internet und ohne fremde Bilder, Schriften oder
+`auraland.html`. Das Spiel selbst läuft offline und ohne fremde Bilder, Schriften oder
 Tondateien: Die Grafik wird mit Zeichenfunktionen erzeugt, die Musik mit einem
 Klangerzeuger im Browser. Die Grafik wechselt mit den Orden durch fünf Epochen
-(Gen 1–2 bis Gen 8), und die Karten wachsen bei jedem Epochenwechsel.
+(Gen 1–2 bis Gen 8), und die Karten wachsen bei jedem Epochenwechsel. Für den
+Online-Multiplayer wird eine Internetverbindung benötigt.
 
 ## 1. Schnellstart
 
@@ -38,6 +39,12 @@ Auf Handy/Tablet erscheinen die Bildschirmknöpfe automatisch. Im Koop können b
 Spieler gleichzeitig laufen, Gegenstände aufheben, Warps benutzen und mit Figuren
 sprechen. Spieler 1 öffnet das Pausenmenü.
 
+**Online-Multiplayer (Spieler 2 am anderen Gerät):** Raumcode im Titelmenü unter
+„Online-Multiplayer“ erstellen. Der Gast tritt mit dem Code bei und steuert Spieler 2
+mit Pfeiltasten oder W A S D. Reden/Bestätigen: Enter, Leertaste, E oder F; auf dem
+Bildschirm die Knöpfe A und das Steuerkreuz. Esc trennt die Verbindung. Der Host
+spielt Spieler 1 wie gewohnt mit W A S D und E/Z/F.
+
 ## 3. Was neu ist (Runde 4)
 
 | Bereich | Umsetzung |
@@ -48,10 +55,33 @@ sprechen. Spieler 1 öffnet das Pausenmenü.
 | Heimat-Epochen | Jedes der 400 Auramon hat eine feste Heimat-Epoche (ID-Muster `(ID−1) mod 5`). Im Wildwuchs erscheinen nur Arten der aktuellen Epoche. Jede Wildkarte hat in allen fünf Epochen passende Arten. Riolu (Gen 4) bleibt als Startpartner die Ausnahme. |
 | Mitlauf-Partner | Riolu (oder ein anderes Team-Mitglied) läuft neben dem Helden her, folgt der Spur, atmet und wippt. Im Team-Menü unter „Mitlauf-Partner“ wählbar oder abschaltbar. |
 | Soul-Link | Eigener Startpunkt „Neues Spiel – Soul-Link“. Jedes neue Auramon bildet mit dem nächsten ein Seelenpaar (Riolu zuerst mit dem gewählten Starter). Fällt ein Partner in Ohnmacht, fällt sein Seelenpartner ebenfalls. Jede Art darf nur einmal gefangen werden. Paare stehen mit ♥ im Team und in der Info. |
-| Multiplayer | Lokaler Koop für 2 Spieler am selben Gerät: Spieler 2 hat eine eigene Figur (grüne Jacke) mit eigenem Partner, bewegt sich gleichzeitig, sammelt ein und redet. Im Kampf einmal pro Kampf „P2 hilft“ (Partner-Aura). Ein-/ausschaltbar im Titel und in den Optionen. |
+| Multiplayer (lokal) | Lokaler Koop für 2 Spieler am selben Gerät: Spieler 2 hat eine eigene Figur (grüne Jacke) mit eigenem Partner, bewegt sich gleichzeitig, sammelt ein und redet. Im Kampf einmal pro Kampf „P2 hilft“ (Partner-Aura). Ein-/ausschaltbar im Titel („Lokaler Koop“) und in den Optionen. |
+| Online-Multiplayer | Echter Koop über das Internet mit 6-stelligem Raumcode. Der Host erstellt im Titelmenü unter „Online-Multiplayer“ einen Raum und spielt seine Welt mit Spieler 1. Der Gast tritt auf seinem Gerät mit dem Code bei, sieht das Spielbild des Hosts als Live-Stream und steuert Spieler 2 (Figur, Mitlauf-Partner, Gegenstände, Warps, Dialoge, „P2 hilft“). Direkte WebRTC-Verbindung über PeerJS; Raumcode-Leiste beim Host, Steuerkreuz + A beim Gast. |
 | Musik | Alle 17 Stücke neu komponiert, dazu 4 neue (`nebel`, `wolke`, `sonne`, `tiefe`). Eigenständige Originalkompositionen mit Melodie, Gegenstimme, Bass, Arpeggio und Schlagzeug – keine Pokémon-Melodien und keine Tondateien. |
 | Desktop-Logo | Neues Auraland-Icon (Aurakristall mit Goldring): `verpackung/electron/build/icon.ico` (16–256 px), `icon.png`, sowie `spiel/icon.png` als Favicon. Electron-Builder nutzt das Icon für die EXE und Desktop-Verknüpfung. |
 | Mehr Story | Zwei optionale Nebenkampagnen in 12 neuen Karten (siehe Abschnitt 4). |
+
+### Online-Multiplayer im Einzelnen
+
+1. **Host:** Spiel öffnen → Titelmenü → „Online-Multiplayer“ → „Raum erstellen“. Es
+   erscheint ein 6-stelliger Code (z. B. `ASGQPD`) und oben eine Leiste mit dem Code.
+   Der Host schließt das Fenster und startet ein neues Spiel oder lädt seinen Spielstand.
+   Sobald der Gast beitritt, ist Spieler 2 da; der Host spielt Spieler 1 mit WASD + E.
+2. **Gast:** Spiel öffnen → Titelmenü → „Online-Multiplayer“ → Code eingeben →
+   „Beitreten“. Das Gast-Fenster zeigt das Live-Spielbild und ein Steuerkreuz mit
+   A-Knopf. Tastatur: Pfeiltasten/WASD und Enter/Leertaste/E. Esc trennt.
+3. **Verbindung:** PeerJS baut eine direkte, verschlüsselte WebRTC-Verbindung zwischen
+   den beiden Geräten auf. Der öffentliche PeerJS-Vermittlungsserver (`0.peerjs.com`)
+   hilft nur beim Finden; Spielbild (JPEG, ca. 10–12 Bilder/s), Musikname und
+   Tastenbefehle gehen direkt von Gerät zu Gerät. Es gibt kein Konto und keinen Server,
+   der Spielstände speichert. Höchstens ein Gast pro Raum.
+4. **Trennung:** „Raum beenden“ beim Host oder „Trennen“/Esc beim Gast beendet die
+   Verbindung. Der Host kann danach normal weiterspielen; sein lokaler Koop-Schalter
+   wird auf den Stand von vorher zurückgesetzt.
+5. **Voraussetzungen:** Beide Geräte brauchen dieselbe Spielversion und Internet.
+   Der Host sollte das Spiel im Vordergrund lassen, damit das Bild flüssig bleibt.
+   Bei sehr strengen Firmen-/Schulnetzen (symmetrisches NAT ohne TURN-Server) kann der
+   direkte Verbindungsaufbau scheitern; ein eigener TURN-Server ist nicht eingerichtet.
 
 ## 4. Umfang
 
@@ -99,8 +129,8 @@ Fortschritt. Der Orden „stiehlt“ Kristalle, niemand wird verletzt.
 ## 5. Schwierigkeit, Optionen, Speichern, Spielzeit
 
 - **Schwierigkeit:** „Gemütlich“, „Normal“, „Fordernd“ – jederzeit im Pausenmenü änderbar.
-- **Optionen:** Schwierigkeit, Effekte, Texttempo, Musik an/aus, Lautstärke, Multiplayer
-  (2 Spieler) an/aus.
+- **Optionen:** Schwierigkeit, Effekte, Texttempo, Musik an/aus, Lautstärke, lokaler
+  Koop (2 Spieler) an/aus. Der Online-Multiplayer wird im Titelmenü gestartet.
 - **Speichern:** 3 Plätze im Browser-Speicher (localStorage), automatisch nach Skripten
   und Kämpfen. Soul-Link, Seelenpaare, Koop, Mitlauf-Partner und Heimat-Epochen werden
   mitgespeichert; ältere Spielstände bekommen Riolu automatisch dazu.
@@ -138,7 +168,8 @@ Gegenständen an. Das Original in `AL.KARTEN` bleibt unverändert.
 spiel/                    das fertige Spiel (Browser)
   index.html, style.css   Einstieg, Favicon, Bildschirmsteuerung für Handy
   icon.png                neues Auraland-Icon (Favicon)
-  engine/                 kern, gfx, stil, kampf, spiel, menue, welt (klassische Skripte, laufen per file://)
+  engine/                 kern, gfx, stil, kampf, spiel, menue, welt, online (klassische Skripte, laufen per file://)
+  netz/peerjs.min.js      PeerJS 1.5.5 (MIT-Lizenz) für die direkte WebRTC-Verbindung, lokal eingebunden
   daten/                  wesen.js (400 Auramon + Riolu), karten.js (18 Karten), geschichte.js,
                           erweiterung.js (Nebenkampagne 1), erweiterung2.js (Nebenkampagne 2)
   musik.js                Klangerzeuger: 21 Stücke, 18 Klänge, alles eigene Kompositionen
@@ -180,9 +211,18 @@ Lautstärke sind in den Optionen einstellbar; die erste Eingabe startet den Ton.
   Meisterhalle; Start der Skripte `am_aurora` und `nb_mara` ohne Fehler; Tonzustand
   `running` nach Eingabe. In der Konsole: keine Spielfehler, nur Autoplay- und
   Canvas-Hinweise.
+- **Online-Multiplayer im echten Browser geprüft:** Zwei getrennte Browser-Seiten
+  (Host und Gast) über den öffentlichen PeerJS-Vermittlungsserver verbunden; der Gast
+  trat mit einem echten 6-stelligen Raumcode bei. Der Host lud seinen Spielstand in
+  Lindenfurt, der Gast sah laufende Live-Bilder (JPEG-Frames kamen an, Gast-Zeichenfläche
+  gefüllt) und steuerte Spieler 2 mit gehaltener Pfeiltaste von (19,19) bis (26,19)
+  nach rechts und in einem zweiten Testlauf bis (14,19) nach links.
+  Mit A/Enter öffnete der Gast an Tante Odas NPC das echte Dialogfenster („Tante Oda“).
+  Die Trennfunktion beendete die Verbindung; keine Fehler in der Konsole.
 - Screenshots in `test_bilder/`: `r3_titel2.png`, `r3_welt_gen12.png`,
   `r3_welt_gen45_banner.png`, `r3_welt_gen8.png`, `r3_kampf_koop.png`,
-  `r3_kristallmarkt.png`, `r3_meisterhalle.png`.
+  `r3_kristallmarkt.png`, `r3_meisterhalle.png`, `r4_online_panel.png`,
+  `r4_online_gast.png`, `r4_titel_online.png`.
 
 **Nicht geprüft:**
 
@@ -193,9 +233,9 @@ Lautstärke sind in den Optionen einstellbar; die erste Eingabe startet den Ton.
   Klangerzeuger lief im Browser mit Zustand `running`.
 - Der komplette Hauptdurchlauf beider Enden mit der neuen Engine (Soul-Link/Epochen)
   wurde nicht erneut gespielt; die alten Durchläufe stammen aus einer früheren Runde.
-- Windows-EXE und Android-APK wurden in dieser Runde nicht neu gebaut (siehe
-  Abschnitt 11). Das neue Icon ist in der Build-Vorlage eingetragen, aber nicht in
-  einer gebauten EXE geprüft.
+- Windows-EXE und Android-APK werden über GitHub Actions gebaut (siehe Abschnitt 11).
+  Die EXE mit dem neuen Icon und die APK mit Online-Multiplayer wurden nicht auf
+  einem echten Windows-PC, Android-Gerät oder zwischen getrennten Netzen gestartet.
 - Handy-Bildschirmknöpfe, Maus und Touch wurden nicht auf einem echten Gerät getestet.
 
 ## 10. Spielzeit – ehrliche Schätzung
@@ -241,16 +281,21 @@ auf Knopfdruck beides. Die fertigen Dateien liegen unter **Actions → Lauf → 
 
 | Ergebnis | Status |
 |---|---|
-| Windows Installations-EXE | Workflow `.github/workflows/build.yml`; in dieser Runde nicht neu gebaut/geprüft |
+| Windows Installations-EXE | Wird bei jedem Push über GitHub Actions gebaut; Ergebnis und Datei unter Actions → Lauf → Artifacts. Nicht auf einem echten Windows-PC gestartet. |
 | Windows portables ZIP | liegt noch aus einer früheren Runde unter `verpackung/electron/dist/` (nicht im Git); enthält den alten Stand |
-| Android-APK | Workflow `.github/workflows/build.yml`; in dieser Runde nicht neu gebaut/geprüft |
+| Android-APK | Wird bei jedem Push über GitHub Actions gebaut; Ergebnis und Datei unter Actions → Lauf → Artifacts. Nicht auf einem echten Android-Gerät gestartet. |
 
 ## 12. Bekannte Grenzen
 
-- **Mehrspieler** ist lokaler Koop an einem Gerät (zwei Spieler, eine Tastatur). Es gibt
-  keinen Online-Modus und keine getrennten Speicherstände pro Spieler. Spieler 2 hat
-  keinen eigenen Beutel und kein eigenes Team, sondern hilft im Kampf mit einer
-  Partner-Aura.
+- **Mehrspieler:** Es gibt lokalen Koop an einem Gerät und Online-Koop über das
+  Internet (Raumcode, Host + ein Gast). Im Online-Modus sieht der Gast das Spielbild
+  des Hosts als Live-Stream (ca. 10–12 Bilder/s) und steuert Spieler 2 mit leichter
+  Netzverzögerung; er hat keinen eigenen Beutel und kein eigenes Team, sondern hilft
+  wie im lokalen Koop mit der Partner-Aura. Der Host muss im Spiel bleiben und sollte
+  das Fenster im Vordergrund haben. Online-Tests liefen zwischen zwei Browser-Seiten
+  im selben Cloud-Browser über den echten PeerJS-Server, nicht zwischen zwei getrennten
+  Geräten/Netzen; EXE und APK mit Online-Funktion wurden noch nicht auf echten Geräten
+  getestet.
 - **Soul-Link** ist eine optionale Spielvariante für neue Spiele. Bestehende Spielstände
   lassen sich nicht nachträglich auf Soul-Link umstellen.
 - **Kartenwachstum** erfolgt rechts und unten; alte Kartenkoordinaten bleiben gleich.
@@ -260,10 +305,10 @@ auf Knopfdruck beides. Die fertigen Dateien liegen unter **Actions → Lauf → 
   eingeordnet.
 - **Spielzeit** liegt nach Rechnung bei 10–16 (maximal ca. 18) Stunden, nicht bei
   20–30.
-- **APK/EXE** müssen nach diesen Änderungen neu gebaut werden; das alte portable ZIP
-  enthält noch den früheren Stand.
+- **APK/EXE** werden über GitHub Actions gebaut (siehe Abschnitt 11). Das alte portable
+  ZIP unter `verpackung/electron/dist/` enthält einen früheren Stand.
 - **Seiten-Cache:** Nach eigenen Änderungen an Dateien in `spiel/` die Versionszahl in
-  `spiel/index.html` erhöhen (aktuell `?v=8`).
+  `spiel/index.html` erhöhen (aktuell `?v=10`).
 
 ## 13. Herkunft und Rechte
 

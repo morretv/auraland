@@ -403,7 +403,7 @@
         { text: 'Texttempo: ' + tempo, art: 'tempo' },
         { text: 'Musik: ' + (O.musik !== false ? 'An' : 'Aus'), art: 'musik' },
         { text: 'Lautstärke: ' + O.lautstaerke + ' %', art: 'laut' },
-        { text: 'Multiplayer (2 Spieler): ' + (O.koop ? 'An' : 'Aus'), art: 'koop' },
+        { text: 'Lokaler Koop (2 Spieler): ' + (O.koop ? 'An' : 'Aus'), art: 'koop' },
         { text: 'Zurück', art: 'zu' }
       ];
       var wahl = await AL.auswahl(texte, { titel: 'Optionen', x: 60, y: 24, w: 360, abbruch: true });
@@ -414,10 +414,14 @@
         O.schwierigkeit = liste[(liste.indexOf(O.schwierigkeit) + 1) % 3];
         AL.toast('Schwierigkeit: ' + { gemuetlich: 'Gemütlich (Gegner 25 % schwächer, mehr EP)', normal: 'Normal', fordernd: 'Fordernd (klügere Gegner)' }[O.schwierigkeit], '#ffd166');
       } else if (art === 'koop') {
-        O.koop = !O.koop;
-        if (AL.S) AL.S.koop = !!O.koop;
-        if (AL.spieler2Aktualisieren) AL.spieler2Aktualisieren();
-        AL.toast(O.koop ? 'Spieler 2 ist dabei: Pfeiltasten + Enter. Spieler 1: WASD + E.' : 'Multiplayer aus.', '#9fe8ff');
+        if (AL.NET && AL.NET.istHostAktiv && AL.NET.istHostAktiv()) {
+          AL.toast('Im Online-Raum bleibt Spieler 2 aktiv. Beende zuerst den Raum.', '#ffd166');
+        } else {
+          O.koop = !O.koop;
+          if (AL.S) AL.S.koop = !!O.koop;
+          if (AL.spieler2Aktualisieren) AL.spieler2Aktualisieren();
+          AL.toast(O.koop ? 'Lokaler Koop an: Spieler 2 mit Pfeiltasten + Enter, Spieler 1 mit WASD + E.' : 'Lokaler Koop aus.', '#9fe8ff');
+        }
       }
       else if (art === 'effekt') O.effekte = O.effekte === false;
       else if (art === 'tempo') { var tl = ['langsam', 'mittel', 'schnell']; O.textTempo = tl[(tl.indexOf(O.textTempo) + 1) % 3]; }
@@ -508,7 +512,7 @@
       else if (wahl === 4) await AL.sag(null, 'Der Grafikstil wechselt mit deinen Orden: Bis zum 1. Orden Gen 1–2 (Game-Boy-Grün), bei 1–2 Orden Gen 4–5 (DS), bei 3 Orden Gen 6 (3DS-Glanz), bei 4–6 Orden Gen 7 (Sonnenlicht) und ab 7 Orden Gen 8 (HD-Kristall). Nach jedem Epochenwechsel wächst die Karte rechts und unten. Bisher unerreichbare Flächen, hohes Gras und neue Gegenstände kommen hinzu.');
       else if (wahl === 5) await AL.sag(null, 'Auf dem Kristallmarkt bei Lindenfurt beginnt die optionale Nebenkampagne „Der Klang der vier Tafeln“. Mara und Selma schicken dich in sechs neue Gebiete: Sternenwald, Spiegelsee, Vergessene Küste, Uhrental, Wolkenkloster und zurück zum Markt. Dort warten neue Trainer, drei Mika-Kämpfe und Revanchen gegen alle acht Arenaleiter.');
       else if (wahl === 6) await AL.sag(null, 'Soul-Link: Jedes neue Auramon bildet mit dem nächsten ein Seelenpaar. Fällt einer in Ohnmacht, fällt sein Partner ebenfalls. Jede Art darf nur einmal gefangen werden. Im Team-Menü siehst du die Paare mit ♥. Deinen Mitlauf-Partner wählst du im Team-Menü unter „Mitlauf-Partner“; Riolu läuft von Anfang an neben dir her.');
-      else if (wahl === 7) await AL.sag(null, 'Lokaler Multiplayer: Schalte ihn im Titelbildschirm oder in den Optionen an. Spieler 1 läuft mit W A S D und redet mit E (Rennen: Shift). Spieler 2 läuft mit den Pfeiltasten und redet mit Enter. Beide bewegen sich gleichzeitig, sammeln Gegenstände ein und sprechen mit Figuren. Im Kampf kann Spieler 2 einmal pro Kampf mit einer Partner-Aura helfen.');
+      else if (wahl === 7) await AL.sag(null, 'Lokaler Koop: Schalte ihn im Titelbildschirm oder in den Optionen an. Spieler 1 läuft mit W A S D und redet mit E (Rennen: Shift). Spieler 2 läuft mit den Pfeiltasten und redet mit Enter. Beide bewegen sich gleichzeitig, sammeln Gegenstände ein und sprechen mit Figuren. Im Kampf kann Spieler 2 einmal pro Kampf mit einer Partner-Aura helfen. Online-Multiplayer: Wähle im Titelbildschirm Online-Multiplayer, erstelle einen Raum und gib den 6-stelligen Code weiter. Dein Freund tritt mit dem Code bei und steuert Spieler 2 über das Internet.');
       else if (wahl === 8) await AL.sag(null, 'Es gibt vier alte Aura-Tafeln in der Welt und drei legendäre Wächter an geheimen Orten. Menschen in den Städten geben Hinweise. Sängerin Lyra in Sonnenwacht kennt das Lied der Kristalle: Ihre Strophen findest du in Windau, Möwenhafen und Frostpass.');
       else if (wahl === 9) await AL.sag(null, 'Laufen: Pfeiltasten oder W A S D. Rennen: Shift halten. Bestätigen und Reden: Enter, Leertaste, E oder Z. Zurück: Esc oder X. Pausenmenü: Tab oder M. Im Koop: Spieler 1 mit WASD + E, Spieler 2 mit Pfeiltasten + Enter. Im Pausenmenü findest du auch diese Hilfe.');
     }

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Auraland – Die Erinnerung der Kristalle</title>
-<link rel="icon" type="image/png" href="icon.png?v=8">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="icon" type="image/png" href="icon.png?v=10">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="rahmen">
@@ -26,19 +26,74 @@
     <button data-k="Enter" class="tp-a">A</button>
   </div>
 </div>
+
+<!-- Online-Multiplayer: Raum erstellen oder beitreten -->
+<div id="online-panel" hidden>
+  <div class="online-box" role="dialog" aria-modal="true" aria-label="Online-Multiplayer">
+    <h2>Online-Multiplayer</h2>
+    <p class="online-intro">Spielt zu zweit über das Internet. Einer hostet seine Welt, der andere tritt mit dem Raumcode bei und steuert Spieler 2.</p>
+    <div class="online-ab-schnitt">
+      <h3>Raum erstellen (Host)</h3>
+      <p>Du spielst Spieler 1. Deine Welt wird live übertragen.</p>
+      <button type="button" id="online-host" class="online-knopf online-knopf-gross">Raum erstellen</button>
+    </div>
+    <div class="online-ab-schnitt">
+      <h3>Raum beitreten (Spieler 2)</h3>
+      <p>Gib den 6-stelligen Raumcode deines Freundes ein.</p>
+      <div class="online-zeile">
+        <input id="online-code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="6" placeholder="RAUMCODE">
+        <button type="button" id="online-join" class="online-knopf">Beitreten</button>
+      </div>
+    </div>
+    <p id="online-status" class="online-status" role="status"></p>
+    <button type="button" id="online-schliessen" class="online-knopf online-knopf-leise">Schließen</button>
+  </div>
+</div>
+
+<!-- Host-Leiste: zeigt den Raumcode während des Spiels -->
+<div id="online-leiste" hidden>
+  <span id="online-leiste-text">Online-Raum</span>
+  <button type="button" id="online-code-kopieren">Code kopieren</button>
+  <button type="button" id="online-raum-beenden">Raum beenden</button>
+</div>
+
+<!-- Gast-Fenster: Live-Spielbild und Steuerung für Spieler 2 -->
+<div id="online-gast" hidden>
+  <div class="gast-kopf">
+    <strong id="online-gast-status" class="online-status">Verbinde …</strong>
+    <button type="button" id="online-gast-trennen" class="online-knopf online-knopf-leise">Trennen</button>
+  </div>
+  <div class="gast-buehne">
+    <canvas id="online-bild" width="480" height="270" aria-label="Live-Spielbild des Hosts"></canvas>
+    <p id="online-gast-hinweis" class="gast-hinweis">Warte auf das Spielbild des Hosts …</p>
+  </div>
+  <div class="gast-steuerung">
+    <div class="gast-pad">
+      <button type="button" data-gast-dir="up" class="gp-up">▲</button>
+      <button type="button" data-gast-dir="left" class="gp-left">◀</button>
+      <button type="button" data-gast-dir="down" class="gp-down">▼</button>
+      <button type="button" data-gast-dir="right" class="gp-right">▶</button>
+    </div>
+    <button type="button" id="online-gast-a" class="gast-a">A<br><small>Reden / OK</small></button>
+  </div>
+  <p class="gast-tipp">Tastatur: Pfeiltasten oder WASD laufen · Enter oder Leertaste redet · Esc trennt.</p>
+</div>
+
 <!-- Reihenfolge der Skripte: zuerst die Daten, dann die Engine. -->
-<script src="engine/kern.js?v=8"></script>
-<script src="musik.js?v=8"></script>
-<script src="daten/wesen.js?v=8"></script>
-<script src="daten/karten.js?v=8"></script>
-<script src="daten/geschichte.js?v=8"></script>
-<script src="daten/erweiterung.js?v=8"></script>
-<script src="daten/erweiterung2.js?v=8"></script>
-<script src="engine/gfx.js?v=8"></script>
-<script src="engine/stil.js?v=8"></script>
-<script src="engine/kampf.js?v=8"></script>
-<script src="engine/spiel.js?v=8"></script>
-<script src="engine/menue.js?v=8"></script>
-<script src="engine/welt.js?v=8"></script>
+<script src="engine/kern.js?v=10"></script>
+<script src="musik.js?v=10"></script>
+<script src="daten/wesen.js?v=10"></script>
+<script src="daten/karten.js?v=10"></script>
+<script src="daten/geschichte.js?v=10"></script>
+<script src="daten/erweiterung.js?v=10"></script>
+<script src="daten/erweiterung2.js?v=10"></script>
+<script src="engine/gfx.js?v=10"></script>
+<script src="engine/stil.js?v=10"></script>
+<script src="engine/kampf.js?v=10"></script>
+<script src="engine/spiel.js?v=10"></script>
+<script src="engine/menue.js?v=10"></script>
+<script src="engine/welt.js?v=10"></script>
+<script src="netz/peerjs.min.js?v=10"></script>
+<script src="engine/online.js?v=10"></script>
 </body>
 </html>

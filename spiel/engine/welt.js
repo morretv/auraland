@@ -435,8 +435,11 @@
     AL._letzteRichtung = r;
     return r;
   }
-  // Richtung für Spieler 2: Pfeiltasten.
+  // Richtung für Spieler 2: online kommt sie vom Gast, sonst von den Pfeiltasten.
   function richtungP2() {
+    if (AL.NET && AL.NET.istHostAktiv && AL.NET.istHostAktiv()) {
+      return (AL.NET.remoteRichtung && AL.NET.remoteRichtung()) || null;
+    }
     var dx = (AL.gedrueckt('ArrowRight') ? 1 : 0) - (AL.gedrueckt('ArrowLeft') ? 1 : 0);
     var dy = (AL.gedrueckt('ArrowDown') ? 1 : 0) - (AL.gedrueckt('ArrowUp') ? 1 : 0);
     if (dx === 0 && dy === 0) return null;
@@ -519,8 +522,12 @@
     }
 
     // 4. Interaktion: im Koop redet Spieler 1 mit E/Z/F, Spieler 2 mit Enter/Leertaste.
+    // Im Online-Raum kommt die Aktion von Spieler 2 aus dem Netz.
     if (AL.OPT.koop) {
-      if (AL.tippt('Enter', 'Space')) { interagiere(2); return; }
+      var onlineHost = !!(AL.NET && AL.NET.istHostAktiv && AL.NET.istHostAktiv());
+      if (onlineHost) {
+        if (AL.NET.remoteAktion && AL.NET.remoteAktion()) { interagiere(2); return; }
+      } else if (AL.tippt('Enter', 'Space')) { interagiere(2); return; }
       if (AL.tippt('KeyE', 'KeyZ', 'KeyF')) { interagiere(1); return; }
     } else if (AL.aktion()) {
       interagiere(1); return;
@@ -700,7 +707,8 @@
       var si = AL.stilInfo(W.stufe != null ? W.stufe : (AL.stilAktuell ? AL.stilAktuell() : 0));
       var badges = si.gen + ' · ' + si.kurz;
       if (S.soullink) badges += ' · Soul-Link';
-      if (AL.OPT.koop) badges += ' · Koop';
+      if (AL.NET && AL.NET.raumCode) badges += ' · Online';
+      else if (AL.OPT.koop) badges += ' · Koop';
       var btw = AL.textBreite(badges, 1) + 16;
       var btx = AL.B - btw - 6;
       ctx.save(); ctx.globalAlpha = 0.86;
@@ -753,9 +761,11 @@
       ctx.drawImage(riolu, 332, 204, 50, 50);
     } catch (e) {}
     var modusText = 'Pfeiltasten/WASD laufen · Enter OK · Esc zurück';
-    if (AL.OPT.koop) modusText = 'Koop: P1 WASD + E · P2 Pfeiltasten + Enter';
+    if (AL.NET && AL.NET.raumCode) modusText = 'Online-Raum ' + AL.NET.raumCode + ': P1 WASD + E · Spieler 2 tritt mit Code bei';
+    else if (AL.OPT.koop) modusText = 'Lokaler Koop: P1 WASD + E · P2 Pfeiltasten + Enter';
     AL.text(ctx, modusText, 240, 262, { farbe: '#c8d4e8', ausricht: 'mitte', schatten: '#10142a' });
-    if (AL.OPT.koop) AL.text(ctx, '● MULTIPLAYER (2 SPIELER, LOKAL)', 240, 8, { farbe: '#9ff5e6', ausricht: 'mitte', schatten: '#10142a' });
+    if (AL.NET && AL.NET.raumCode) AL.text(ctx, '● ONLINE-MULTIPLAYER · RAUM ' + AL.NET.raumCode, 240, 8, { farbe: '#9ff5e6', ausricht: 'mitte', schatten: '#10142a' });
+    else if (AL.OPT.koop) AL.text(ctx, '● MULTIPLAYER (2 SPIELER, LOKAL)', 240, 8, { farbe: '#9ff5e6', ausricht: 'mitte', schatten: '#10142a' });
   }
 
   async function titelRunden() {
@@ -766,7 +776,7 @@
     while (AL.modus === 'titel') {
       var eintraege = ['Neues Spiel'];
       if (AL.letzterSlot) eintraege.push('Weiterspielen');
-      eintraege.push('Neues Spiel – Soul-Link', 'Multiplayer (2 Spieler): ' + (AL.OPT.koop ? 'An' : 'Aus'), 'Optionen', 'Steuerung');
+      eintraege.push('Neues Spiel – Soul-Link', 'Lokaler Koop (2 Spieler): ' + (AL.OPT.koop ? 'An' : 'Aus'), 'Online-Multiplayer' + (AL.NET && AL.NET.raumCode ? ' (Raum ' + AL.NET.raumCode + ')' : ''), 'Optionen', 'Steuerung');
       var wahl = await AL.auswahl(eintraege, { titel: 'Auraland', x: 32, y: 152, w: 416, spalten: 2, abbruch: false });
       var text = eintraege[wahl];
       if (text === 'Neues Spiel' || text === 'Neues Spiel – Soul-Link') {
@@ -787,14 +797,16 @@
       } else if (text === 'Weiterspielen') {
         if (AL.laden(AL.letzterSlot)) { await spielStarten(false); }
         else { await AL.erzaehlen('Der Spielstand konnte nicht geladen werden.'); }
-      } else if (text.indexOf('Multiplayer') === 0) {
+      } else if (text.indexOf('Online-Multiplayer') === 0) {
+        if (AL.NET && AL.NET.oeffnePanel) await AL.NET.oeffnePanel();
+      } else if (text.indexOf('Lokaler Koop') === 0) {
         AL.OPT.koop = !AL.OPT.koop;
         AL.optionenSpeichern();
-        AL.toast(AL.OPT.koop ? 'Multiplayer an: Spieler 2 mit Pfeiltasten + Enter, Spieler 1 mit WASD + E.' : 'Multiplayer aus.', '#9fe8ff');
+        AL.toast(AL.OPT.koop ? 'Lokaler Multiplayer an: Spieler 2 mit Pfeiltasten + Enter, Spieler 1 mit WASD + E.' : 'Lokaler Multiplayer aus.', '#9fe8ff');
       } else if (text === 'Optionen') {
         await AL.optionenMenue();
       } else if (text === 'Steuerung') {
-        await AL.erzaehlen('Laufen: Pfeiltasten oder W A S D. Rennen: Shift halten. Bestätigen/Reden: Enter, Leertaste, E oder Z. Zurück: Esc oder X. Menü: Tab oder M. Spielzeitmesser: F9. Multiplayer: Spieler 1 läuft mit W A S D und redet mit E, Spieler 2 läuft mit den Pfeiltasten und redet mit Enter.');
+        await AL.erzaehlen('Laufen: Pfeiltasten oder W A S D. Rennen: Shift halten. Bestätigen/Reden: Enter, Leertaste, E oder Z. Zurück: Esc oder X. Menü: Tab oder M. Spielzeitmesser: F9. Lokaler Multiplayer: Spieler 1 läuft mit W A S D und redet mit E, Spieler 2 läuft mit den Pfeiltasten und redet mit Enter. Online-Multiplayer: Im Titelmenü Online-Multiplayer wählen, Raum erstellen und den 6-stelligen Code weitergeben. Der Gast tritt mit dem Code bei und steuert Spieler 2 mit Pfeiltasten oder WASD und Enter oder Leertaste.');
       }
     }
   }
