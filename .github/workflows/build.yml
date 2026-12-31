@@ -70,7 +70,7 @@ jobs:
       - name: Android-Plattform und Build-Werkzeuge installieren
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: APK bauen (Capacitor + Gradle)
         run: bash verpackung/baue_apk.sh

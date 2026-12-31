@@ -125,7 +125,7 @@ npm start
 
 1. **Android Studio** installieren (Version 2026.1.4 oder neuer).
 2. Android Studio öffnen → **Tools → SDK Manager**:
-   - Reiter „SDK Platforms“: **Android SDK Platform 37** (oder neuer) anhaken.
+   - Reiter „SDK Platforms“: **Android SDK Platform 37.0** (oder neuer) anhaken.
    - Reiter „SDK Tools“: „Android SDK Command-line Tools“, „Android SDK Build-Tools“
      und „Android SDK Platform-Tools“ anhaken.
 3. Die Umgebungsvariable `ANDROID_HOME` setzen, z. B. auf
@@ -204,7 +204,7 @@ Die Datei `.github/workflows/build.yml` baut beide Programme automatisch auf Git
 - **Windows-EXE:** läuft auf einem Windows-Rechner von GitHub mit Node 24,
   `npm ci` und `npm run dist:win` → `Auraland-Setup-1.0.0.exe`.
 - **Android-APK:** läuft auf einem Linux-Rechner von GitHub mit Node 24, Java 21 und
-  Android SDK (Plattform 37) → `bash verpackung/baue_apk.sh` → `app-debug.apk`.
+  Android SDK (Plattform 37.0) → `bash verpackung/baue_apk.sh` → `app-debug.apk`.
 
 So startest du den Bau:
 
