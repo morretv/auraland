@@ -279,6 +279,16 @@ stehen `"buildResources": "build"` und `"win.icon": "build/icon.ico"`. Der
 auf Knopfdruck beides. Die fertigen Dateien liegen unter **Actions → Lauf → Artifacts**
 (`Auraland-Windows-EXE` und `Auraland-Android-APK`).
 
+**Release bauen:** Ein Versions-Tag wie `v1.0.0` startet denselben Bau und legt
+zusätzlich automatisch ein GitHub-Release mit EXE und APK an:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
+
 | Ergebnis | Status |
 |---|---|
 | Windows Installations-EXE | Wird bei jedem Push über GitHub Actions gebaut; Ergebnis und Datei unter Actions → Lauf → Artifacts. Nicht auf einem echten Windows-PC gestartet. |

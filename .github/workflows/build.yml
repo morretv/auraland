@@ -1,9 +1,11 @@
 name: Auraland bauen (EXE und APK)
 
-# Baut bei jedem Hochladen (auf jedem Branch) und auf Knopfdruck:
+# Baut bei jedem Hochladen (auf jedem Branch), bei Versions-Tags (v*) und auf Knopfdruck:
 #   1. ein Windows-Installationsprogramm (Auraland-Setup-1.0.0.exe)
 #   2. eine Android-App (Auraland-Android-debug.apk)
 # Die fertigen Dateien liegen danach unter "Actions" -> Lauf -> "Artifacts".
+# Wird ein Tag wie v1.0.0 hochgeladen, legen dieselben Dateien zusätzlich
+# automatisch ein GitHub-Release an (siehe Job "release").
 
 on:
   push:
@@ -85,3 +87,48 @@ jobs:
           name: Auraland-Android-APK
           path: verpackung/android/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  release:
+    name: Release veröffentlichen
+    # Nur bei Versions-Tags wie v1.0.0
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-exe, android-apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Gebaute EXE und APK herunterladen
+        uses: actions/download-artifact@v4
+        with:
+          path: release-dateien
+          merge-multiple: true
+
+      - name: GitHub-Release anlegen und Dateien anhängen
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Auraland ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## Auraland – Die Erinnerung der Kristalle
+
+            Offizielle Version ${{ github.ref_name }} als Windows-Programm und Android-App.
+
+            ### Enthalten
+            - **Windows-Setup** (`Auraland-Setup-*.exe`): Installationsprogramm für Windows 10/11 (64 Bit). Legt eine Desktop-Verknüpfung mit dem Auraland-Icon an.
+            - **Android-App** (`Auraland-Android-debug.apk`): Debug-APK für Android. Zum Installieren auf dem Handy muss die Installation aus unbekannten Quellen erlaubt sein.
+
+            ### Funktionen
+            - 30 Karten, 400 Auramon + Riolu, Prolog und 8 Kapitel mit Arenen und Kapitelbossen.
+            - Zwei optionale Nebenkampagnen („Der Klang der vier Tafeln“, „Die Aura-Meisterschaft“).
+            - Grafik-Epochen nach Orden (Gen 1–2 bis Gen 8), wachsende Karten, Heimat-Epochen der Wesen.
+            - Mitlauf-Partner, Soul-Link, lokaler Koop und Online-Multiplayer mit Raumcode.
+            - Eigene Musik (21 Stücke, 18 Klänge), neues Desktop-Logo.
+
+            ### Hinweise
+            - Der Online-Multiplayer braucht Internet und dieselbe Version bei beiden Spielern. Der Host erstellt im Titelmenü einen Raum; der Gast tritt mit dem 6-stelligen Code bei.
+            - Die APK ist eine Debug-Version (nicht signiert für den Play Store).
+            - Das Spiel enthält keine fremden Tondateien oder Bilder; die Musik wird im Browser erzeugt.
+          files: |
+            release-dateien/*.exe
+            release-dateien/*.apk
+          fail_on_unmatched_files: true
