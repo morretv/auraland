@@ -115,7 +115,7 @@ jobs:
 
             ### Enthalten
             - **Windows-Setup** (`Auraland-Setup-*.exe`): Installationsprogramm für Windows 10/11 (64 Bit). Legt eine Desktop-Verknüpfung mit dem Auraland-Icon an.
-            - **Android-App** (`Auraland-Android-debug.apk`): Debug-APK für Android. Zum Installieren auf dem Handy muss die Installation aus unbekannten Quellen erlaubt sein.
+            - **Android-App** (`app-debug.apk`): Debug-APK für Android. Zum Installieren auf dem Handy muss die Installation aus unbekannten Quellen erlaubt sein.
 
             ### Funktionen
             - 30 Karten, 400 Auramon + Riolu, Prolog und 8 Kapitel mit Arenen und Kapitelbossen.
