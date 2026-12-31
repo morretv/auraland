@@ -1,0 +1,83 @@
+name: Auraland bauen (EXE und APK)
+
+# Baut bei jedem Hochladen (auf jedem Branch) und auf Knopfdruck:
+#   1. ein Windows-Installationsprogramm (Auraland-Setup-1.0.0.exe)
+#   2. eine Android-App (Auraland-Android-debug.apk)
+# Die fertigen Dateien liegen danach unter "Actions" -> Lauf -> "Artifacts".
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-exe:
+    name: Windows-EXE bauen
+    runs-on: windows-latest
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Spieldateien in den Bauordner kopieren
+        working-directory: verpackung
+        run: node skripte/kopiere_spiel.js electron
+
+      - name: Abhängigkeiten installieren
+        working-directory: verpackung/electron
+        run: npm ci
+
+      - name: Windows-EXE bauen (Electron + NSIS)
+        working-directory: verpackung/electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist:win
+
+      - name: EXE als Artifact hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auraland-Windows-EXE
+          path: verpackung/electron/dist/*.exe
+          if-no-files-found: error
+
+  android-apk:
+    name: Android-APK bauen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Java 21 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android-SDK einrichten
+        uses: android-actions/setup-android@v3
+
+      - name: Android-Plattform und Build-Werkzeuge installieren
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+
+      - name: APK bauen (Capacitor + Gradle)
+        run: bash verpackung/baue_apk.sh
+
+      - name: APK als Artifact hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auraland-Android-APK
+          path: verpackung/android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

@@ -1,0 +1,687 @@
+/* Auraland – Hauptschleife, Titelbildschirm, Oberwelt, Kartenlogik, Kartenwechsel.
+   Menüs (Team, Beutel, Auradex, Laden, Optionen) liegen in menue.js. */
+(function () {
+  'use strict';
+  var AL = window.AL;
+
+  AL.modus = 'laden';        // 'titel' | 'spiel'
+  AL.letzteZeit = 0;
+  AL.W = null;               // Oberweltzustand der aktuellen Karte
+  AL.dimAktiv = false;
+  AL.nachAbspann = false;
+  AL.schrittSperre = 0;      // Schritte nach einem Kampf ohne Begegnung
+
+  /* ---------- Karte laden ---------- */
+  function ladeKarte(id) {
+    var map = AL.KARTEN[id];
+    if (!map) { console.error('Karte fehlt:', id); return; }
+    var zeilen = map.zeilen;
+    var grid = [], felsen = [];
+    for (var y = 0; y < zeilen.length; y++) {
+      var z = zeilen[y].split('');
+      for (var x = 0; x < z.length; x++) {
+        if (z[x] === 'O') { felsen.push({ x: x, y: y }); z[x] = '.'; }
+      }
+      grid.push(z);
+    }
+    AL.W = {
+      karte: id, map: map, grid: grid, felsen: felsen,
+      gruppe1: false, gruppe3: false, zeit: 0, druck: false,
+      breite: zeilen[0].length, hoehe: zeilen.length,
+      npcs: (map.npcs || []).map(function (n) { return Object.assign({}, n, { blickOrig: n.blick || 'down', blickJetzt: n.blick || 'down' }); }),
+      bewegung: null, heilMerker: 0
+    };
+    AL.W.druck = pruefeDruck();
+  }
+  function pruefeDruck() {
+    var W = AL.W;
+    for (var i = 0; i < W.felsen.length; i++) {
+      var f = W.felsen[i];
+      if (zeileAn(W, f.x, f.y) === 'P') return true;
+    }
+    return false;
+  }
+  function zeileAn(W, x, y) {
+    if (y < 0 || y >= W.hoehe || x < 0 || x >= W.breite) return ' ';
+    return W.grid[y][x];
+  }
+  function felsAn(W, x, y) {
+    for (var i = 0; i < W.felsen.length; i++) if (W.felsen[i].x === x && W.felsen[i].y === y) return i;
+    return -1;
+  }
+  function warpAn(W, x, y) {
+    var w = W.map.warps || [];
+    for (var i = 0; i < w.length; i++) if (w[i].x === x && w[i].y === y) return w[i];
+    return null;
+  }
+  function npcAn(W, x, y) {
+    for (var i = 0; i < W.npcs.length; i++) {
+      var n = W.npcs[i];
+      if (n.aktiv && n.x === x && n.y === y) return n;
+    }
+    return null;
+  }
+  function npcsAktualisieren() {
+    var W = AL.W;
+    for (var i = 0; i < W.npcs.length; i++) {
+      var n = W.npcs[i];
+      var sichtbar = AL.bedingung(n.bedingung);
+      n.aktiv = sichtbar;
+    }
+  }
+  function naheLicht(W, x, y) {
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+      if (dx * dx + dy * dy > 16) continue;
+      if (zeileAn(W, x + dx, y + dy) === '*') return true;
+    }
+    return false;
+  }
+  function istBodenFrei(W, x, y) {
+    var c = zeileAn(W, x, y);
+    var begehbar = '.,wSs pAmdEBP+1235><^v'.replace(' ', '');
+    return begehbar.indexOf(c) >= 0 && !npcAn(W, x, y) && felsAn(W, x, y) < 0;
+  }
+
+  // Kann der Held (oder ein Fels) diese Kachel betreten? dir nur für Meldungen.
+  function begehbar(W, x, y, istFels) {
+    if (x < 0 || y < 0 || x >= W.breite || y >= W.hoehe) return false;
+    var c = zeileAn(W, x, y);
+    if (c === ' ') return false;
+    if ('~TFVZKIL*HhRDWXYCJ'.indexOf(c) >= 0) {
+      // Türen mit Warp sind begehbar (führt zur Nachbarkarte)
+      if ('DYJ'.indexOf(c) >= 0 && warpAn(W, x, y)) {
+        return !istFels && !npcAn(W, x, y) && felsAn(W, x, y) < 0;
+      }
+      return false;
+    }
+    if (c === '2' && !W.gruppe1) return false;
+    if (c === '4' && W.zeit <= 0) return false;
+    if (c === 'Q' && !W.druck) return false;
+    if (c === '=' && !W.gruppe3) return false;
+    if (c === '?' && !naheLicht(W, x, y)) return false;
+    if (c === 'O') return false;
+    if (istFels) {
+      // Ein Fels darf nur auf einfachen Boden geschoben werden
+      if ('.,wSspAmdEBP'.indexOf(c) < 0) return false;
+      return !npcAn(W, x, y) && felsAn(W, x, y) < 0;
+    }
+    if (npcAn(W, x, y)) return false;
+    if (felsAn(W, x, y) >= 0) return false;
+    return true;
+  }
+
+  function setzeSpieler(x, y, blick) {
+    var S = AL.S;
+    S.tx = x; S.ty = y;
+    if (blick) { S.blick = blick; if (blick === 'left') S.seite = -1; if (blick === 'right') S.seite = 1; }
+    AL.W.bewegung = null;
+    AL.W.px = x * AL.K + AL.K / 2;
+    AL.W.py = y * AL.K + AL.K / 2;
+  }
+
+  AL.teleportiere = function (karte, x, y, blick) {
+    if (!AL.KARTEN[karte]) { console.error('Teleportziel fehlt:', karte); return; }
+    AL.S.karte = karte;
+    ladeKarte(karte);
+    setzeSpieler(x, y, blick || 'down');
+    npcsAktualisieren();
+    if (AL.AUDIO) AL.AUDIO.spiele(AL.W.map.musik || 'wiese');
+  };
+
+  /* ---------- Bewegung und Kachelereignisse ---------- */
+  function starteBewegung(dir) {
+    var W = AL.W, S = AL.S;
+    var d = AL.richtungDelta(dir);
+    var nx = S.tx + d[0], ny = S.ty + d[1];
+    S.blick = dir;
+    if (dir === 'left') S.seite = -1; else if (dir === 'right') S.seite = 1;
+    // Schiebefels?
+    var fi = felsAn(W, nx, ny);
+    if (fi >= 0) {
+      var fx = nx + d[0], fy = ny + d[1];
+      if (begehbar(W, fx, fy, true)) {
+        W.felsen[fi].x = fx; W.felsen[fi].y = fy;
+        W.druck = pruefeDruck();
+        if (AL.AUDIO) { AL.AUDIO.sfx('schalter'); }
+      } else {
+        return false;
+      }
+    } else if (!begehbar(W, nx, ny, false)) {
+      return false;
+    }
+    W.bewegung = { vonX: S.tx, vonY: S.ty, nachX: nx, nachY: ny, dir: dir, t: 0 };
+    return true;
+  }
+
+  async function ankunft() {
+    var W = AL.W, S = AL.S;
+    var b = W.bewegung;
+    W.bewegung = null;
+    setzeSpieler(b.nachX, b.nachY, b.dir);
+    S.schritte = (S.schritte || 0) + 1;
+    if (W.zeit > 0) { W.zeit--; if (W.zeit === 0 && W.map.mechanik === 'zeit') AL.toast('Das Zeittor schließt sich wieder.', '#ffb3a0'); }
+    var c = zeileAn(W, S.tx, S.ty);
+
+    // Schalter
+    if (c === '1' && !W.gruppe1) {
+      W.gruppe1 = true;
+      if (AL.AUDIO) AL.AUDIO.sfx('schalter');
+      AL.toast('Ein Kristallschalter klickt – ein Tor öffnet sich!', '#9ff5e6');
+    }
+    if (c === '3') {
+      W.zeit = 70;
+      if (AL.AUDIO) AL.AUDIO.sfx('schalter');
+      AL.toast('Das Zeittor ist für 70 Schritte offen!', '#ffd166');
+    }
+    if (c === '5') {
+      W.gruppe3 = !W.gruppe3;
+      if (AL.AUDIO) AL.AUDIO.sfx('schalter');
+      AL.toast(W.gruppe3 ? 'Die Lichtbrücken leuchten auf!' : 'Die Lichtbrücken erlöschen.', '#9ff5e6');
+      W.bewegung = null;
+    }
+
+    // Windfeld: automatisch weiterrutschen
+    if (c === '>' || c === '<' || c === '^' || c === 'v') {
+      var wd = c === '>' ? 'right' : c === '<' ? 'left' : c === '^' ? 'up' : 'down';
+      if (starteBewegung(wd)) return;
+    }
+
+    // Warp
+    var warp = warpAn(W, S.tx, S.ty);
+    if (warp) {
+      if (AL.AUDIO) AL.AUDIO.sfx('tuer');
+      AL.teleportiere(warp.zu, warp.tx, warp.ty, warp.blick || S.blick);
+      // Trigger am Ankunftspunkt nicht sofort, erst beim Weitergehen
+      AL.autoSpeichern();
+      return;
+    }
+
+    // Heilfeld
+    if (c === '+') {
+      var heilKarte = W.karte;
+      AL.teamHeilen();
+      S.letztesHeil = { karte: heilKarte, x: S.tx, y: S.ty };
+      if (AL.AUDIO) AL.AUDIO.sfx('heilung');
+      if (AL.zeit > W.heilMerker + 1500) {
+        AL.toast('Dein Team ist geheilt! Fangkristalle: ' + S.beutel.Fangkristall + '.', '#9ff5e6');
+        W.heilMerker = AL.zeit;
+      }
+      AL.autoSpeichern();
+      return;
+    }
+
+    // Gegenstand aufheben
+    var items = W.map.gegenstaende || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].x === S.tx && items[i].y === S.ty) {
+        var key = 'item:' + W.karte + ':' + i;
+        if (!S.items[key]) {
+          S.items[key] = true;
+          AL.gibGegenstand(items[i].name, items[i].anzahl || 1);
+          if (AL.AUDIO) AL.AUDIO.sfx('item');
+          AL.toast((items[i].anzahl || 1) + '× ' + items[i].name + ' gefunden!', '#ffd166');
+          AL.autoSpeichern();
+        }
+      }
+    }
+
+    // Begegnung im hohen Gras / auf Begegnungskacheln
+    var kacheln = W.map.kacheln || [','];
+    if (W.map.begegnung && W.map.begegnung.length && kacheln.indexOf(c) >= 0 && AL.schrittSperre <= 0) {
+      var rate = W.map.begegnungsRate == null ? 0.1 : W.map.begegnungsRate;
+      if (Math.random() < rate) {
+        var liste = W.map.begegnung;
+        var summe = 0, k;
+        for (k = 0; k < liste.length; k++) summe += liste[k][3];
+        var r = Math.random() * summe, eintrag = liste[0];
+        for (k = 0; k < liste.length; k++) { r -= liste[k][3]; if (r <= 0) { eintrag = liste[k]; break; } }
+        var lv = AL.zufall(eintrag[1], eintrag[2]);
+        AL.schrittSperre = 4;
+        AL.wildKampf(eintrag[0], lv);
+        return;
+      }
+    }
+
+    // Trigger
+    triggerPruefen();
+  }
+
+  function triggerPruefen() {
+    var W = AL.W, S = AL.S;
+    if (AL.skriptAktiv || !W) return;
+    var tr = W.map.trigger || [];
+    for (var i = 0; i < tr.length; i++) {
+      var t = tr[i];
+      if (t.x !== S.tx || t.y !== S.ty) continue;
+      if (t.einmal !== false && S.items['trig:' + W.karte + ':' + i]) continue;
+      if (!AL.bedingung(t.bedingung)) continue;
+      S.items['trig:' + W.karte + ':' + i] = true;
+      AL.starteSkript(t.skript);
+      return;
+    }
+  }
+
+  /* ---------- Wildkampf ---------- */
+  AL.wildKampf = async function (id, lv) {
+    var S = AL.S;
+    var biome = (AL.W && AL.W.map && AL.W.map.biome) || 'wiese';
+    S.kaempfe = (S.kaempfe || 0) + 1;
+    var r = await AL.kampf({ art: 'wild', wesen: id, lv: lv, hintergrund: AL.battleHintergrund(biome) });
+    AL.schrittSperre = 4;
+    if (r === 'niederlage') await AL.weisseNiederlage();
+    AL.autoSpeichern();
+  };
+
+  AL.weisseNiederlage = async function () {
+    var S = AL.S;
+    var verlust = Math.floor((S.geld || 0) * 0.1);
+    S.geld = Math.max(0, (S.geld || 0) - verlust);
+    AL.teamHeilen();
+    var ziel = S.letztesHeil || { karte: 'lindenfurt', x: 19, y: 17 };
+    if (!AL.KARTEN[ziel.karte]) ziel = { karte: 'lindenfurt', x: 19, y: 17 };
+    AL.teleportiere(ziel.karte, ziel.x, ziel.y, 'down');
+    AL.autoSpeichern();
+    await AL.erzaehlen('Deine Auramon sind erschöpft. Du verlierst ' + verlust + ' Aura-Münzen, aber nichts, was du erreicht hast. Du wachst beim letzten Heilfeld auf.');
+    if (AL.AUDIO) AL.AUDIO.spiele(AL.W.map.musik || 'wiese');
+  };
+
+  /* ---------- Interaktion ---------- */
+  async function interagiere() {
+    var W = AL.W, S = AL.S;
+    var d = AL.richtungDelta(S.blick);
+    var nx = S.tx + d[0], ny = S.ty + d[1];
+    var n = npcAn(W, nx, ny);
+    if (!n) return;
+    n.blickJetzt = AL.gegenrichtung(S.blick);
+    if (n.skript === 'laden') {
+      await AL.ladenOeffnen();
+    } else {
+      AL.starteSkript(n.skript);
+    }
+    await AL.frame();
+    n.blickJetzt = n.blickOrig;
+  }
+
+  /* ---------- Welt-Update je Bild ---------- */
+  function weltUpdate(dt) {
+    var W = AL.W, S = AL.S;
+    if (!W || AL.skriptAktiv || AL.dialog || AL.auswahlZustand || AL.dimAktiv || AL.kapitelKarte || AL.abspannKarte) return;
+    if (AL.schrittSperre > 0) AL.schrittSperre--;
+    npcsAktualisieren();
+
+    if (AL.tippt('Tab', 'KeyM', 'Escape')) {
+      AL.menueOeffnen();
+      return;
+    }
+    if (W.bewegung) {
+      var b = W.bewegung;
+      var rennen = AL.gedrueckt('ShiftLeft', 'ShiftRight');
+      var dauer = rennen ? 115 : 165;
+      b.dauer = dauer;
+      b.t += dt / dauer;
+      var f = Math.min(1, b.t);
+      W.px = (b.vonX + (b.nachX - b.vonX) * f) * AL.K + AL.K / 2;
+      W.py = (b.vonY + (b.nachY - b.vonY) * f) * AL.K + AL.K / 2;
+      if (b.t >= 1) ankunft();
+      return;
+    }
+    if (AL.aktion()) { interagiere(); return; }
+    var r = AL.richtungHalt();
+    if (r) starteBewegung(r);
+  }
+
+  /* ---------- Welt zeichnen ---------- */
+  function weltZeichnen(ctx) {
+    var W = AL.W, S = AL.S;
+    if (!W) return;
+    var map = W.map, biome = map.biome || 'wiese';
+    var frame = Math.floor(AL.zeit / 420);
+    var mw = W.breite * AL.K, mh = W.hoehe * AL.K;
+    var camX = Math.round(AL.klemme(W.px - AL.B / 2, 0, Math.max(0, mw - AL.B)));
+    var camY = Math.round(AL.klemme(W.py - AL.H / 2, 0, Math.max(0, mh - AL.H)));
+
+    // Bildschirmwackeln
+    ctx.save();
+    if (AL.effekte.shake > AL.zeit) {
+      var st = (AL.effekte.shake - AL.zeit) / 400;
+      ctx.translate(Math.round((Math.random() * 2 - 1) * 3 * st), Math.round((Math.random() * 2 - 1) * 3 * st));
+    }
+
+    // Kacheln
+    var x0 = Math.floor(camX / AL.K), y0 = Math.floor(camY / AL.K);
+    var x1 = Math.min(W.breite - 1, x0 + 31), y1 = Math.min(W.hoehe - 1, y0 + 18);
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        var c = W.grid[y][x];
+        var zustand = null;
+        if (c === '2' || c === '1') zustand = W.gruppe1;
+        else if (c === '4' || c === '3') zustand = W.zeit > 0;
+        else if (c === 'Q') zustand = W.druck;
+        else if (c === '=' || c === '5') zustand = W.gruppe3;
+        else if (c === '?') zustand = naheLicht(W, x, y);
+        else if (c === 'P') zustand = felsAn(W, x, y) >= 0;
+        if (c === 'O') c = '.';
+        var bild = AL.kachelBild(c, biome, frame, zustand, x, y);
+        ctx.drawImage(bild, x * AL.K - camX, y * AL.K - camY);
+      }
+    }
+
+    // Gegenstände auf der Karte
+    var items = map.gegenstaende || [];
+    for (var it = 0; it < items.length; it++) {
+      var g = items[it];
+      if (S.items['item:' + W.karte + ':' + it]) continue;
+      var ix = g.x * AL.K - camX, iy = g.y * AL.K - camY;
+      var wipp = Math.sin(AL.zeit / 300 + it) * 1.5;
+      ctx.save();
+      ctx.fillStyle = 'rgba(15,12,30,0.28)'; ctx.beginPath(); ctx.ellipse(ix + 8, iy + 13, 5, 2, 0, 0, 6.3); ctx.fill();
+      ctx.fillStyle = '#d9a45e'; AL._rundung(ctx, ix + 4, iy + 3 + wipp, 8, 8, 2); ctx.fill();
+      ctx.fillStyle = '#f6e0b0'; ctx.fillRect(ix + 4, iy + 5 + wipp, 8, 2);
+      ctx.fillStyle = '#7fd6e8'; ctx.fillRect(ix + 7, iy + 3 + wipp, 2, 2);
+      ctx.restore();
+    }
+
+    // Schatten unter Figuren/Felsen und Zeichenreihenfolge nach y sortieren
+    var zeichnen = [];
+    for (var fi = 0; fi < W.felsen.length; fi++) {
+      var f = W.felsen[fi];
+      if (f.x < x0 - 1 || f.x > x1 + 1 || f.y < y0 - 1 || f.y > y1 + 1) continue;
+      zeichnen.push({ y: f.y * AL.K + 14, art: 'fels', f: f });
+    }
+    for (var ni = 0; ni < W.npcs.length; ni++) {
+      var n = W.npcs[ni];
+      if (!n.aktiv) continue;
+      if (n.x < x0 - 1 || n.x > x1 + 1 || n.y < y0 - 1 || n.y > y1 + 1) continue;
+      zeichnen.push({ y: n.y * AL.K + 14, art: 'npc', n: n });
+    }
+    zeichnen.push({ y: W.py, art: 'held' });
+    zeichnen.sort(function (a, b) { return a.y - b.y; });
+
+    for (var zi = 0; zi < zeichnen.length; zi++) {
+      var e = zeichnen[zi];
+      if (e.art === 'fels') {
+        ctx.drawImage(AL.schiebeFelsBild(biome), e.f.x * AL.K - camX, e.f.y * AL.K - camY);
+      } else if (e.art === 'npc') {
+        AL.figurZeichnen(ctx, e.n.figur, e.n.x * AL.K + 8 - camX, e.n.y * AL.K + 15 - camY, e.n.blickJetzt || 'down', 0);
+      } else if (e.art === 'held') {
+        var blick = S.blick === 'left' ? -1 : S.blick === 'right' ? 1 : (S.seite || 1);
+        AL.heldZeichnen(ctx, W.px - camX, W.py - camY + 7, {
+          laeuft: !!W.bewegung, blick: blick, zeit: AL.zeit,
+          phase: W.bewegung ? AL.klemme(W.bewegung.t / (W.bewegung.dauer || 165), 0, 1) : null,
+          original: AL.OPT.heldOriginal !== false
+        });
+        // Symbol über dem Kopf (Haltung des Helden)
+        if (AL.heldGestik && AL.heldGestik.bis > AL.zeit) {
+          var sy = { frage: '?', freude: '♥', ruhe: '…', erschrocken: '!' }[AL.heldGestik.art] || '!';
+          var huepf = Math.sin(AL.zeit / 180) * 2;
+          ctx.fillStyle = 'rgba(20,18,40,0.7)'; ctx.beginPath(); ctx.arc(W.px - camX, W.py - camY - 38 + huepf, 8, 0, 6.3); ctx.fill();
+          AL.text(ctx, sy, W.px - camX, W.py - camY - 44 + huepf, { farbe: '#fff3c4', ausrichtung: 'mitte', ausricht: 'mitte' });
+        }
+      }
+    }
+
+    // Umgebungseffekte und Tageszeit
+    if (AL.OPT.effekte !== false) {
+      AL.umgebungZeichnen(ctx, biome, AL.zeit);
+      AL.toenung(ctx, AL.zeit);
+    }
+
+    // Nebel mit Sichtkreis (Kapitel 7)
+    if (map.nebel) {
+      var fc = AL._nebelBild || (AL._nebelBild = (function () { var c = document.createElement('canvas'); c.width = AL.B; c.height = AL.H; return c; })());
+      var fx = fc.getContext('2d');
+      fx.globalCompositeOperation = 'source-over';
+      fx.clearRect(0, 0, AL.B, AL.H);
+      fx.fillStyle = 'rgba(10,8,24,0.94)'; fx.fillRect(0, 0, AL.B, AL.H);
+      fx.globalCompositeOperation = 'destination-out';
+      function loch(lx, ly, r) {
+        var gr = fx.createRadialGradient(lx, ly, r * 0.25, lx, ly, r);
+        gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        fx.fillStyle = gr; fx.beginPath(); fx.arc(lx, ly, r, 0, 6.3); fx.fill();
+      }
+      loch(W.px - camX, W.py - camY, 76);
+      for (var ly2 = Math.max(0, y0 - 3); ly2 <= Math.min(W.hoehe - 1, y1 + 3); ly2++) {
+        for (var lx2 = Math.max(0, x0 - 3); lx2 <= Math.min(W.breite - 1, x1 + 3); lx2++) {
+          if (W.grid[ly2][lx2] === '*') loch(lx2 * AL.K + 8 - camX, ly2 * AL.K + 8 - camY, 58);
+        }
+      }
+      ctx.drawImage(fc, 0, 0);
+    }
+
+    ctx.restore();
+
+    // Kopfzeile oben links (Kapitel und Ort)
+    var text = AL.kapitelName(S.kapitel) + ' · ' + (map.name || '');
+    var tw = AL.textBreite(text, 1) + 16;
+    ctx.save(); ctx.globalAlpha = 0.86;
+    AL.platte(ctx, 6, 6, tw, 18, { oben: '#263058', unten: '#161c38', rand: 'rgba(127,214,232,0.6)', holz: '#a9743f' });
+    ctx.restore();
+    AL.text(ctx, text, 14, 11, { farbe: '#e9f2ff' });
+
+    // Bildschirmeffekte
+    if (AL.effekte.blitz > AL.zeit) {
+      ctx.save(); ctx.globalAlpha = 0.55 * (AL.effekte.blitz - AL.zeit) / 500; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, AL.B, AL.H); ctx.restore();
+    }
+    if (AL.effekte.schrei > AL.zeit) {
+      ctx.save(); ctx.globalAlpha = 0.25 * (AL.effekte.schrei - AL.zeit) / 900; ctx.fillStyle = '#3a0f1a'; ctx.fillRect(0, 0, AL.B, AL.H); ctx.restore();
+    }
+  }
+
+  /* ---------- Titelbildschirm ---------- */
+  function titelZeichnen(ctx) {
+    var t = AL.zeit;
+    var g = ctx.createLinearGradient(0, 0, 0, AL.H);
+    g.addColorStop(0, '#141a3d'); g.addColorStop(0.55, '#2a3f7a'); g.addColorStop(1, '#e8956a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, AL.B, AL.H);
+    // Sterne
+    var r = AL.rng(99);
+    for (var i = 0; i < 46; i++) {
+      var sx = r() * AL.B, sy = r() * 150, ph = r() * 6.3;
+      ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(t / 900 + ph));
+      ctx.fillStyle = i % 5 === 0 ? '#ffd166' : '#ffffff';
+      ctx.fillRect(sx, sy, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
+    // ferne Berge
+    ctx.fillStyle = '#1b2650'; ctx.beginPath(); ctx.moveTo(0, 200); ctx.lineTo(80, 138); ctx.lineTo(170, 196); ctx.lineTo(280, 120); ctx.lineTo(390, 190); ctx.lineTo(480, 150); ctx.lineTo(480, 270); ctx.lineTo(0, 270); ctx.fill();
+    ctx.fillStyle = '#22315f'; ctx.beginPath(); ctx.moveTo(0, 220); ctx.quadraticCurveTo(140, 190, 300, 218); ctx.quadraticCurveTo(400, 200, 480, 214); ctx.lineTo(480, 270); ctx.lineTo(0, 270); ctx.fill();
+    // großer Aurakristall in der Mitte oben
+    var cx = 240, cy = 78;
+    ctx.save();
+    ctx.fillStyle = 'rgba(127,230,255,0.14)'; ctx.beginPath(); ctx.arc(cx, cy, 46 + Math.sin(t / 600) * 4, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#7fd6e8';
+    ctx.beginPath(); ctx.moveTo(cx, cy - 34); ctx.lineTo(cx + 22, cy); ctx.lineTo(cx, cy + 30); ctx.lineTo(cx - 22, cy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e6fbff';
+    ctx.beginPath(); ctx.moveTo(cx, cy - 26); ctx.lineTo(cx + 7, cy - 4); ctx.lineTo(cx - 4, cy + 2); ctx.lineTo(cx - 10, cy - 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3b8fb0';
+    ctx.beginPath(); ctx.moveTo(cx + 7, cy); ctx.lineTo(cx + 22, cy); ctx.lineTo(cx, cy + 30); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Titel
+    AL.text(ctx, 'AURALAND', 240, 112, { farbe: '#ffe9a8', groesse: 4, ausricht: 'mitte', schatten: '#3a2418' });
+    AL.text(ctx, 'Die Erinnerung der Kristalle', 240, 152, { farbe: '#bfeaff', groesse: 1, ausricht: 'mitte', schatten: '#141a3d' });
+    // Held und Startpartner
+    if (AL.heldGeladen) {
+      AL.heldZeichnen(ctx, 396, 250, { laeuft: false, blick: 1, zeit: t, original: AL.OPT.heldOriginal !== false, groesse: 1.9 });
+    }
+    try {
+      var w1 = AL.wesenBild(1, 'ruhe', Math.floor(t / 650) % 2);
+      var w2 = AL.wesenBild(2, 'ruhe', Math.floor(t / 650 + 1) % 2);
+      var w3 = AL.wesenBild(3, 'ruhe', Math.floor(t / 650 + 2) % 2);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(w1, 36, 212, 56, 56);
+      ctx.drawImage(w2, 86, 206, 52, 52);
+      ctx.drawImage(w3, 132, 214, 50, 50);
+    } catch (e) {}
+    AL.text(ctx, 'Pfeiltasten/WASD laufen · Enter OK · Esc zurück · F9 Testuhr', 240, 262, { farbe: '#c8d4e8', ausricht: 'mitte', schatten: '#10142a' });
+  }
+
+  async function titelRunden() {
+    AL.modus = 'titel';
+    AL.S = null;
+    AL.KAMPF = null; AL.kampfAktiv = false; AL.W = null;
+    if (AL.AUDIO) { AL.AUDIO.spiele('titel'); }
+    while (AL.modus === 'titel') {
+      var eintraege = ['Neues Spiel'];
+      if (AL.letzterSlot) eintraege.push('Weiterspielen');
+      eintraege.push('Optionen', 'Steuerung');
+      var wahl = await AL.auswahl(eintraege, { titel: 'Auraland', x: 168, y: 164, w: 144, spalten: 1, abbruch: false });
+      var text = eintraege[wahl];
+      if (text === 'Neues Spiel') {
+        var slot = await slotWaehlen('Neues Spiel – welcher Speicherplatz?', true);
+        if (slot < 0) continue;
+        AL.S = AL.neuerZustand();
+        AL.S.autoSlot = slot;
+        AL.letzterSlot = slot;
+        AL.S.karte = 'lindenfurt'; AL.S.tx = 19; AL.S.ty = 17; AL.S.blick = 'up';
+        AL.S.letztesHeil = { karte: 'lindenfurt', x: 19, y: 17 };
+        AL.speichern(slot);
+        await spielStarten(true);
+      } else if (text === 'Weiterspielen') {
+        if (AL.laden(AL.letzterSlot)) { await spielStarten(false); }
+        else { await AL.erzaehlen('Der Spielstand konnte nicht geladen werden.'); }
+      } else if (text === 'Optionen') {
+        await AL.optionenMenue();
+      } else if (text === 'Steuerung') {
+        await AL.erzaehlen('Laufen: Pfeiltasten oder W A S D. Rennen: Shift halten. Bestätigen/Reden: Enter, Leertaste, E oder Z. Zurück: Esc oder X. Menü: Tab oder M. Spielzeitmesser: F9.');
+      }
+    }
+  }
+
+  async function slotWaehlen(titel, neu) {
+    for (;;) {
+      var texte = [];
+      for (var i = 1; i <= AL.SLOT_ANZ; i++) {
+        var info = AL.slotInfo(i);
+        if (info) texte.push('Platz ' + i + ': ' + AL.kapitelName(info.kapitel) + ' · ' + AL.zeitText(info.zeit) + (info.fertig ? ' · beendet' : '') + ' · ' + info.orden + '/8 Orden');
+        else texte.push('Platz ' + i + ': leer');
+      }
+      texte.push('Zurück');
+      var wahl = await AL.auswahl(texte, { titel: titel, x: 60, y: 150, w: 360, spalten: 1, abbruch: true });
+      if (wahl < 0 || wahl === AL.SLOT_ANZ) return -1;
+      if (neu && AL.slotInfo(wahl + 1)) {
+        var ja = await AL.auswahl(['Ja, überschreiben', 'Nein'], { titel: 'Platz ' + (wahl + 1) + ' ist belegt. Überschreiben?', x: 140, y: 160, w: 200, abbruch: true });
+        if (ja !== 0) continue;
+      }
+      return wahl + 1;
+    }
+  }
+  AL.slotWaehlen = slotWaehlen;
+
+  async function spielStarten(neu) {
+    AL.modus = 'spiel';
+    AL.dimAktiv = false;
+    var S = AL.S;
+    if (!AL.KARTEN[S.karte]) { S.karte = 'lindenfurt'; S.tx = 19; S.ty = 17; }
+    AL.teleportiere(S.karte, S.tx, S.ty, S.blick || 'down');
+    AL.schrittSperre = 4;
+    AL.heldGestik = null;
+    await AL.bilder(2);
+    if (neu) {
+      // Der Eröffnungstrigger wird sofort ausgelöst und als erledigt markiert.
+      var map = AL.KARTEN[S.karte];
+      var tr = map.trigger || [];
+      for (var i = 0; i < tr.length; i++) if (tr[i].skript === 'prolog_ankunft') S.items['trig:' + S.karte + ':' + i] = true;
+      AL.starteSkript('prolog_ankunft');
+    } else {
+      AL.toast('Willkommen zurück! ' + AL.kapitelName(S.kapitel), '#9fe8ff');
+    }
+  }
+
+  AL.zurTitel = async function () {
+    if (AL.S) AL.autoSpeichern();
+    AL.dimAktiv = false;
+    await titelRunden();
+  };
+
+  /* ---------- Hauptschleife ---------- */
+  var LEINWAND, CTX;
+  function skalieren() {
+    var sk = Math.max(1, Math.floor(Math.min(window.innerWidth / AL.B, (window.innerHeight - 8) / AL.H)));
+    if (!isFinite(sk) || sk < 1) sk = 1;
+    LEINWAND.style.width = (AL.B * sk) + 'px';
+    LEINWAND.style.height = (AL.H * sk) + 'px';
+  }
+  function zeichne() {
+    CTX.setTransform(1, 0, 0, 1, 0, 0);
+    CTX.globalAlpha = 1;
+    CTX.imageSmoothingEnabled = false;
+    CTX.fillStyle = '#0b0d1a';
+    CTX.fillRect(0, 0, AL.B, AL.H);
+    if (AL.modus === 'titel' || !AL.S) {
+      titelZeichnen(CTX);
+    } else if (AL.KAMPF) {
+      AL.kampfZeichnen(CTX);
+    } else {
+      weltZeichnen(CTX);
+      if (AL.dimAktiv) {
+        CTX.fillStyle = 'rgba(8,8,22,0.55)'; CTX.fillRect(0, 0, AL.B, AL.H);
+      }
+    }
+    AL.zeichneOverlay(CTX);
+  }
+
+  function schleife(now) {
+    if (!AL.letzteZeit) AL.letzteZeit = now;
+    var dt = Math.min(80, Math.max(0, now - AL.letzteZeit));
+    AL.letzteZeit = now;
+    AL.zeit += dt;
+    AL.bildNr++;
+    // Tastendrücke seit dem letzten Bild übernehmen (race-frei)
+    AL._neuJetzt = AL.NEU;
+    AL.NEU = new Set();
+
+    if (AL.S && AL.modus === 'spiel') {
+      AL.S.spielzeit = (AL.S.spielzeit || 0) + dt;
+      var k = AL.S.kapitel || 0;
+      AL.S.zeitKapitel[k] = (AL.S.zeitKapitel[k] || 0) + dt;
+    }
+    if (AL.tippt('F9')) AL.zeitMesserAn = !AL.zeitMesserAn;
+
+    // Eingabe für Overlays und Kämpfe
+    if (AL.KAMPF) AL.kampfEssen();
+    else AL.overlayEssen();
+
+    // Oberwelt nur, wenn nichts anderes läuft
+    if (AL.modus === 'spiel' && AL.S && !AL.KAMPF && !AL.dialog && !AL.auswahlZustand && !AL.kapitelKarte && !AL.abspannKarte && !AL.abspannKarte) {
+      if (!AL.dimAktiv) weltUpdate(dt);
+    }
+    // Nach dem Abspann zurück zum Titel
+    if (AL.nachAbspann && AL.modus === 'spiel') {
+      AL.nachAbspann = false;
+      AL.modus = 'titel';
+      AL.dimAktiv = false;
+      titelRunden();
+    }
+
+    zeichne();
+
+    // Wartende async-Abläufe wecken
+    var warten = AL._frameWarten;
+    AL._frameWarten = [];
+    for (var i = 0; i < warten.length; i++) warten[i]();
+
+    requestAnimationFrame(schleife);
+  }
+
+  AL.starte = async function () {
+    LEINWAND = document.getElementById('spiel');
+    CTX = LEINWAND.getContext('2d');
+    LEINWAND.width = AL.B; LEINWAND.height = AL.H;
+    LEINWAND.style.imageRendering = 'pixelated';
+    window.addEventListener('resize', skalieren);
+    skalieren();
+    AL.optionenSpeichern();
+    // Heldendateien laden (Originale aus der Scratch-Datei)
+    await AL.ladeHeld();
+    requestAnimationFrame(schleife);
+    titelRunden();
+  };
+
+  window.addEventListener('load', function () {
+    AL.starte().catch(function (e) {
+      console.error('Startfehler:', e);
+      var el = document.getElementById('fehler');
+      if (el) { el.hidden = false; el.textContent = 'Beim Start ist ein Fehler aufgetreten: ' + (e && e.message ? e.message : e); }
+    });
+  });
+})();

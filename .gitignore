@@ -1,0 +1,13 @@
+# Abhängigkeiten und Bau-Ergebnisse (werden bei jedem Bau neu erzeugt)
+node_modules/
+verpackung/electron/node_modules/
+verpackung/electron/dist/
+verpackung/electron/spiel/
+verpackung/electron/assets/
+verpackung/android/node_modules/
+verpackung/android/www/
+verpackung/android/android/
+
+# Test-Screenshots
+test_bilder/
+*.log

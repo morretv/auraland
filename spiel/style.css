@@ -1,0 +1,56 @@
+/* Auraland – Seitengestaltung. Das Spiel selbst zeichnet alles auf die Zeichenfläche. */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #0b0d1a;
+  overflow: hidden;
+  font-family: sans-serif;
+  color: #dfe8f5;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+#rahmen {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#spiel {
+  display: block;
+  background: #0b0d1a;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px #2a3358, 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+#fehler {
+  max-width: 640px;
+  margin: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #4a1c24;
+  border: 2px solid #ff8a7a;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Bildschirmsteuerung für Handy und Tablet (nur auf Berührungsgeräten sichtbar) */
+#touch { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#touch button {
+  pointer-events: auto; position: absolute; border: 2px solid rgba(160, 225, 245, 0.7);
+  background: rgba(30, 42, 80, 0.55); color: #eaf6ff; font-size: 20px; border-radius: 14px;
+  width: 58px; height: 58px; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+#touch button:active { background: rgba(90, 150, 210, 0.75); }
+.tp-up { left: 74px; bottom: 150px; }
+.tp-left { left: 14px; bottom: 90px; }
+.tp-down { left: 74px; bottom: 90px; }
+.tp-right { left: 134px; bottom: 90px; }
+.tp-a { right: 24px; bottom: 84px; width: 68px !important; height: 68px !important; border-radius: 50% !important; font-weight: bold; }
+.tp-b { right: 100px; bottom: 64px; border-radius: 50% !important; }
+.tp-menue { right: 28px; bottom: 164px; width: 64px !important; height: 30px !important; font-size: 12px !important; }
+body.touch #touch { display: block; }

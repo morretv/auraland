@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Auraland – Übersicht aller Grafiken</title>
+<style>
+  body { margin: 0; background: #101426; color: #e6eefc; font-family: sans-serif; }
+  header { padding: 18px 24px; background: #172040; border-bottom: 3px solid #7fd6e8; }
+  h1 { margin: 0 0 6px; font-size: 24px; color: #ffe9a8; }
+  h2 { margin: 26px 24px 8px; font-size: 19px; color: #9fe8ff; border-left: 4px solid #7fd6e8; padding-left: 10px; }
+  p.hinweis { margin: 6px 24px; color: #b8c4dc; font-size: 14px; line-height: 1.45; max-width: 1100px; }
+  .raster { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 24px 8px; }
+  .karte { background: #1b2342; border: 1px solid #32406e; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .karte span { font-size: 12px; color: #c8d4ec; text-align: center; }
+  .karte small { font-size: 11px; color: #8fa0c0; text-align: center; max-width: 128px; }
+  canvas { display: block; }
+  .pix { image-rendering: pixelated; image-rendering: crisp-edges; }
+  .held canvas { background: repeating-conic-gradient(#243050 0% 25%, #1b2342 0% 50%) 50% / 16px 16px; border-radius: 6px; }
+  .biome { margin: 0 24px 14px; padding: 10px; background: #161d38; border-radius: 10px; border: 1px solid #2a355e; }
+  .biome h3 { margin: 0 0 8px; font-size: 15px; color: #ffd166; }
+  .biome .raster { padding: 0; gap: 4px; }
+  .biome .karte { padding: 4px; background: #1b2342; border-color: #2a355e; }
+  .biome .karte span { font-size: 10px; }
+  .wesen .raster { gap: 8px; }
+  .wesen .karte { width: 152px; }
+  .wesen .varianten { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; }
+  .wesen canvas { width: 64px; height: 64px; }
+  .wesen .kopf canvas { width: 32px; height: 32px; }
+  .kopf { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .typ { font-size: 10px; padding: 1px 6px; border-radius: 6px; color: #14182a; font-weight: bold; }
+  footer { padding: 20px 24px 40px; color: #8fa0c0; font-size: 13px; }
+  a { color: #9fe8ff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Auraland – Übersicht aller Grafiken</h1>
+  <p class="hinweis">Diese Seite zeigt jede Grafik des Spiels auf einmal: alle Kacheln, alle Figuren, alle 400 Auramon in ihren vier Zuständen, die Heldendateien und die neun Kampfhintergründe. Alle Bilder werden beim Öffnen mit Zeichenfunktionen erzeugt (Pixel-Rezepte in <code>spiel/daten/wesen.js</code>, Kachel- und Figurenzeichner in <code>spiel/engine/gfx.js</code>). Die Heldendateien liegen unverändert unter <code>spiel/assets/held/</code>.</p>
+</header>
+<main id="inhalt"></main>
+<footer>
+  So tauschst du Grafiken aus: Kacheln und Figuren änderst du in <code>spiel/engine/gfx.js</code> (Zeichner <code>KACHEL_ZEICHNER</code> und <code>AL.FIGUREN</code>), Auramon in <code>spiel/daten/wesen.js</code> (Farben und Form im <code>rezept</code>). Die Heldendateien in <code>spiel/assets/held/</code> nicht überschreiben – sie sind die Originale aus der bereitgestellten Scratch-Datei.
+  <br><a href="../spiel/index.html">Zum Spiel</a>
+</footer>
+<script src="../spiel/engine/kern.js"></script>
+<script src="../spiel/daten/wesen.js"></script>
+<script src="../spiel/engine/gfx.js"></script>
+<script src="../spiel/engine/kampf.js"></script>
+<script>
+(function () {
+  'use strict';
+  var AL = window.AL;
+  // Typnamen und -farben stehen sonst in spiel.js (wird hier nicht geladen).
+  AL.TYP_NAMEN = AL.TYP_NAMEN || {
+    feuer: 'Feuer', wasser: 'Wasser', pflanze: 'Pflanze', fels: 'Fels', elektro: 'Elektro',
+    frost: 'Frost', licht: 'Licht', schatten: 'Schatten', wind: 'Wind'
+  };
+  AL.TYP_FARBEN = AL.TYP_FARBEN || {
+    feuer: '#ff8a4c', wasser: '#5ab0ff', pflanze: '#6fcf6a', fels: '#c2a878', elektro: '#ffd83c',
+    frost: '#a8ecff', licht: '#fff0a0', schatten: '#9a7ae0', wind: '#b8f0d8'
+  };
+  var inhalt = document.getElementById('inhalt');
+  function abschnitt(titel, hinweis, klasse) {
+    var h = document.createElement('h2'); h.textContent = titel; inhalt.appendChild(h);
+    if (hinweis) { var p = document.createElement('p'); p.className = 'hinweis'; p.textContent = hinweis; inhalt.appendChild(p); }
+    var r = document.createElement('div'); r.className = 'raster ' + (klasse || ''); inhalt.appendChild(r);
+    return r;
+  }
+  function karte(eltern, bild, name, klein, cssKlasse) {
+    var d = document.createElement('div'); d.className = 'karte ' + (cssKlasse || '');
+    d.appendChild(bild);
+    var s = document.createElement('span'); s.textContent = name; d.appendChild(s);
+    if (klein) { var k = document.createElement('small'); k.textContent = klein; d.appendChild(k); }
+    eltern.appendChild(d); return d;
+  }
+  function canvasKopie(c, cssBreite) {
+    var k = document.createElement('canvas'); k.width = c.width; k.height = c.height;
+    k.getContext('2d').drawImage(c, 0, 0);
+    k.className = 'pix';
+    if (cssBreite) k.style.width = cssBreite + 'px';
+    return k;
+  }
+
+  /* --- 1. Held (Originalbilder) --- */
+  AL.HELD_PFAD = '../spiel/assets/held/';
+  var heldRaster = abschnitt('1. Held – Originalbilder aus der Scratch-Datei', 'Maßstab bezogen auf steh1 = 1,00. Die Füße werden anhand der gemessenen Fußlinie ausgerichtet, damit die Figur beim Bildwechsel nicht springt. Rechts daneben jeweils die Pixel-Fassung (nur im Arbeitsspeicher, Option „Held im Original anzeigen“).', 'held');
+  AL.ladeHeld().then(function () {
+    AL.HELD_NAMEN.forEach(function (n) {
+      var e = AL.HELD_BILDER[n];
+      if (!e) return;
+      var c = document.createElement('canvas'); c.width = 150; c.height = 90;
+      var x = c.getContext('2d'); x.imageSmoothingEnabled = true;
+      x.fillStyle = '#243050'; x.fillRect(0, 0, 150, 90);
+      // Füße auf y = 74 ausrichten, Bildmitte als Anker
+      var S = AL.HELD_FAKTOR[n] * 0.19, w = 480 * S * 2, h = 294 * S * 2;
+      var fuss = (AL.HELD_FUSSLINIE[n] - 294) * S * 2;
+      x.drawImage(e.bild, 75 - w / 2, 74 - fuss - h / 2, w, h);
+      x.imageSmoothingEnabled = false;
+      x.drawImage(e.pixel, 75 + 75 - w / 2, 74 - fuss - h / 2, w, h);
+      x.strokeStyle = '#7fd6e8'; x.beginPath(); x.moveTo(75, 0); x.lineTo(75, 90); x.stroke();
+      karte(heldRaster, c, n + '  (' + AL.HELD_FAKTOR[n].toFixed(2).replace('.', ',') + ')', 'links Original · rechts Pixel');
+    });
+  });
+
+  /* --- 2. Kacheln je Gebiet --- */
+  var ZEICHEN = ['.', ',', 'w', 's', 'S', 'p', 'A', 'm', 'd', 'E', 'B', '~', 'T', 'F', 'V', 'Z', 'K', 'I', 'L', '*', '+', '1', '3', '5', '2', '4', 'Q', 'P', '=', '?', '>', '<', '^', 'v', 'H', 'h', 'R', 'D', 'W', 'X', 'Y', 'C', 'U', 'J'];
+  var NAMEN_K = {
+    '.': 'Wiese', ',': 'hohes Gras', 'w': 'Weg', 's': 'Sand', 'S': 'Schnee', 'p': 'Pflaster', 'A': 'Asche', 'm': 'Moos', 'd': 'Dunkelboden', 'E': 'Eis', 'B': 'Brücke', '~': 'Wasser', 'T': 'Baum', 'F': 'Fels', 'V': 'Vulkanfels', 'Z': 'Zaun', 'K': 'Aurakristall', 'I': 'Säule', 'L': 'Laterne', '*': 'Lichtkristall', '+': 'Heilfeld', '1': 'Schalter', '3': 'Zeitschalter', '5': 'Brückschalter', '2': 'Kristalltor (zu)', '4': 'Zeittor (zu)', 'Q': 'Drucktor (zu)', 'P': 'Druckplatte', '=': 'Lichtbrücke (aus)', '?': 'Aura-Pfad (aus)', '>': 'Wind rechts', '<': 'Wind links', '^': 'Wind hoch', 'v': 'Wind runter', 'H': 'Hauswand', 'h': 'Wand+Fenster', 'R': 'Dach', 'D': 'Tür', 'W': 'Arenawand', 'X': 'Arenadach', 'Y': 'Arenatür', 'C': 'Turmwand', 'U': 'Turmdach', 'J': 'Turmtür'
+  };
+  var h2 = document.createElement('h2'); h2.textContent = '2. Kacheln je Gebiet (16 × 16 Pixel, hier doppelt groß)'; inhalt.appendChild(h2);
+  var p2 = document.createElement('p'); p2.className = 'hinweis'; p2.textContent = 'Jedes Gebiet hat eine eigene Palette. Tore und Brücken werden zusätzlich im offenen Zustand gezeigt.'; inhalt.appendChild(p2);
+  Object.keys(AL.PALETTEN).forEach(function (biome) {
+    var box = document.createElement('div'); box.className = 'biome';
+    var h3 = document.createElement('h3'); h3.textContent = biome; box.appendChild(h3);
+    var r = document.createElement('div'); r.className = 'raster'; box.appendChild(r);
+    ZEICHEN.forEach(function (ch) {
+      var b = AL.kachelBild(ch, biome, 0, null, 3, 3);
+      karte(r, canvasKopie(b, 32), ch + ' ' + (NAMEN_K[ch] || ''));
+      if ('245=1'.indexOf(ch) >= 0 && ch !== '1') {
+        var b2 = AL.kachelBild(ch, biome, 0, true, 3, 3);
+        karte(r, canvasKopie(b2, 32), ch + ' offen');
+      }
+    });
+    var r2 = document.createElement('div'); r2.className = 'raster'; r2.style.padding = '6px 0 0';
+    ['~', ',', '+', 'K', 'L', '*', '='].forEach(function (ch) {
+      var b = AL.kachelBild(ch, biome, 2, ch === '=' ? true : null, 3, 3);
+      karte(r2, canvasKopie(b, 32), ch + ' Bild 2');
+    });
+    box.appendChild(r2);
+    inhalt.appendChild(box);
+  });
+
+  /* --- 3. Figuren --- */
+  var figRaster = abschnitt('3. Figuren (Personen der Oberwelt, 20 × 28 Pixel, hier dreifach)', 'Blickrichtung unten, links und oben; Laufbild 1 zeigt den Zwischenschritt.', 'figuren');
+  Object.keys(AL.FIGUREN).forEach(function (code) {
+    var c = document.createElement('canvas'); c.width = 4 * 20; c.height = 28;
+    var x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    var blick = ['down', 'down', 'left', 'up'], frame = [0, 1, 0, 0];
+    for (var i = 0; i < 4; i++) x.drawImage(AL.figurBild(code, blick[i], frame[i]), i * 20, 0);
+    karte(figRaster, canvasKopie(c, 160), code);
+  });
+
+  /* --- 4. Auramon --- */
+  var wRaster = abschnitt('4. Die 400 Auramon – Ruhe (2 Atembilder), Angriff, Treffer und Porträt', 'Jedes Auramon wurde als 64 × 64-Pixelbild gezeichnet und für den Kampf auf 96 Pixel vergrößert. Die Rezepte stehen in spiel/daten/wesen.js.', 'wesen');
+  AL.WESEN.forEach(function (w) {
+    var d = document.createElement('div'); d.className = 'karte';
+    var kopf = document.createElement('div'); kopf.className = 'kopf';
+    var pk = AL.wesenKopf(w.id);
+    kopf.appendChild(canvasKopie(pk, 32));
+    var nm = document.createElement('span'); nm.innerHTML = '<b>' + w.id + ' ' + w.name + '</b><br>' + w.typ.map(function (t) {
+      return '<span class="typ" style="background:' + AL.TYP_FARBEN[t] + '">' + AL.TYP_NAMEN[t] + '</span>';
+    }).join(' ');
+    kopf.appendChild(nm);
+    d.appendChild(kopf);
+    var var_ = document.createElement('div'); var_.className = 'varianten';
+    [['ruhe', 0], ['ruhe', 1], ['angriff', 0], ['treffer', 0]].forEach(function (v) {
+      var c = AL.wesenBild(w.id, v[0], v[1]);
+      var cc = document.createElement('canvas'); cc.width = 64; cc.height = 64;
+      cc.getContext('2d').drawImage(c, 0, 0);
+      cc.className = 'pix'; cc.title = v[0];
+      var_.appendChild(cc);
+    });
+    d.appendChild(var_);
+    var s = document.createElement('small'); s.textContent = w.dex; d.appendChild(s);
+    wRaster.appendChild(d);
+  });
+
+  /* --- 5. Kampfhintergründe --- */
+  var hRaster = abschnitt('5. Kampfhintergründe (je drei Ebenen: Himmel/Decke, Ferne, Boden)', 'Diese Hintergründe erscheinen im Kampf; die Plattformen und Wesen zeichnet der Kampfbildschirm darüber.', 'wesen');
+  ['wiese', 'wald', 'klippe', 'meer', 'schnee', 'glut', 'fels', 'schatten', 'himmel'].forEach(function (art) {
+    var c = document.createElement('canvas'); c.width = 480; c.height = 270;
+    var x = c.getContext('2d');
+    x.fillStyle = '#0b0d1a'; x.fillRect(0, 0, 480, 270);
+    AL.kampfHintergrundVorschau(x, art, 0);
+    karte(hRaster, canvasKopie(c, 240), 'Kampf: ' + art);
+  });
+})();
+</script>
+</body>
+</html>

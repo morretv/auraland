@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Auraland – Die Erinnerung der Kristalle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23172040%27/%3E%3Cpath d=%27M8 2 L12 8 L8 14 L4 8 Z%27 fill=%27%2379e0f2%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<div id="rahmen">
+  <canvas id="spiel" width="480" height="270" aria-label="Auraland Spielbildschirm"></canvas>
+  <p id="fehler" hidden></p>
+</div>
+<!-- Bildschirmsteuerung für Handy und Tablet (wird nur auf Geräten mit Berührung angezeigt) -->
+<div id="touch" hidden aria-hidden="true">
+  <div class="tp-pad">
+    <button data-k="ArrowUp" class="tp-up">▲</button>
+    <button data-k="ArrowLeft" class="tp-left">◀</button>
+    <button data-k="ArrowDown" class="tp-down">▼</button>
+    <button data-k="ArrowRight" class="tp-right">▶</button>
+  </div>
+  <div class="tp-knoepfe">
+    <button data-k="Tab" class="tp-menue">Menü</button>
+    <button data-k="Escape" class="tp-b">B</button>
+    <button data-k="Enter" class="tp-a">A</button>
+  </div>
+</div>
+<!-- Reihenfolge der Skripte: zuerst die Daten, dann die Engine. -->
+<script src="engine/kern.js?v=4"></script>
+<script src="musik.js?v=4"></script>
+<script src="daten/wesen.js?v=4"></script>
+<script src="daten/karten.js?v=4"></script>
+<script src="daten/geschichte.js?v=4"></script>
+<script src="engine/gfx.js?v=4"></script>
+<script src="engine/kampf.js?v=4"></script>
+<script src="engine/spiel.js?v=4"></script>
+<script src="engine/menue.js?v=4"></script>
+<script src="engine/welt.js?v=4"></script>
+</body>
+</html>

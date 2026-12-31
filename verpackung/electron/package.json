@@ -1,0 +1,58 @@
+{
+  "name": "auraland-desktop",
+  "version": "1.0.0",
+  "description": "Auraland – Monster-Sammel-Rollenspiel (Windows-Programm mit Electron)",
+  "main": "main.js",
+  "author": "Auraland",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64",
+    "dist:win:zip": "electron-builder --win zip --x64 -c.win.signAndEditExecutable=false -c.win.artifactName=Auraland-Windows-x64.${ext}"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "de.auraland.spiel",
+    "productName": "Auraland",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "spiel",
+        "to": "spiel"
+      },
+      {
+        "from": "assets",
+        "to": "assets"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Auraland-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Auraland"
+    }
+  }
+}
