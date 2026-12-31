@@ -64,13 +64,17 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Android-SDK einrichten
-        uses: android-actions/setup-android@v3
-
       - name: Android-Plattform und Build-Werkzeuge installieren
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "Android SDK: $SDK"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK" -name sdkmanager -type f | head -1)"
+          fi
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: APK bauen (Capacitor + Gradle)
         run: bash verpackung/baue_apk.sh
