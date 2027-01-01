@@ -56,7 +56,7 @@ spielt Spieler 1 wie gewohnt mit W A S D und E/Z/F.
 | Mitlauf-Partner | Riolu (oder ein anderes Team-Mitglied) läuft neben dem Helden her, folgt der Spur, atmet und wippt. Im Team-Menü unter „Mitlauf-Partner“ wählbar oder abschaltbar. |
 | Soul-Link | Eigener Startpunkt „Neues Spiel – Soul-Link“. Jedes neue Auramon bildet mit dem nächsten ein Seelenpaar (Riolu zuerst mit dem gewählten Starter). Fällt ein Partner in Ohnmacht, fällt sein Seelenpartner ebenfalls. Jede Art darf nur einmal gefangen werden. Paare stehen mit ♥ im Team und in der Info. |
 | Multiplayer (lokal) | Lokaler Koop für 2 Spieler am selben Gerät: Spieler 2 hat eine eigene Figur (grüne Jacke) mit eigenem Partner, bewegt sich gleichzeitig, sammelt ein und redet. Im Kampf einmal pro Kampf „P2 hilft“ (Partner-Aura). Ein-/ausschaltbar im Titel („Lokaler Koop“) und in den Optionen. |
-| Online-Multiplayer | Echter Koop über das Internet mit 6-stelligem Raumcode. Der Host erstellt im Titelmenü unter „Online-Multiplayer“ einen Raum und spielt seine Welt mit Spieler 1. Der Gast tritt auf seinem Gerät mit dem Code bei, sieht das Spielbild des Hosts als Live-Stream und steuert Spieler 2 (Figur, Mitlauf-Partner, Gegenstände, Warps, Dialoge, „P2 hilft“). Direkte WebRTC-Verbindung über PeerJS; Raumcode-Leiste beim Host, Steuerkreuz + A beim Gast. |
+| Online-Multiplayer | Echter Koop über das Internet mit 6-stelligem Raumcode. Der Host erstellt im Titelmenü unter „Online-Multiplayer“ einen Raum und spielt seine Welt mit Spieler 1. Der Gast tritt auf seinem Gerät mit dem Code bei, sieht das Spielbild des Hosts als Live-Stream und steuert Spieler 2 (Figur, Mitlauf-Partner, Gegenstände, Warps, Dialoge, „P2 hilft“). WebRTC-Verbindung über PeerJS, direkt oder bei blockiertem NAT über TURN-Relais; Raumcode-Leiste beim Host, Steuerkreuz + A beim Gast. |
 | Musik | Alle 17 Stücke neu komponiert, dazu 4 neue (`nebel`, `wolke`, `sonne`, `tiefe`). Eigenständige Originalkompositionen mit Melodie, Gegenstimme, Bass, Arpeggio und Schlagzeug – keine Pokémon-Melodien und keine Tondateien. |
 | Desktop-Logo | Neues Auraland-Icon (Aurakristall mit Goldring): `verpackung/electron/build/icon.ico` (16–256 px), `icon.png`, sowie `spiel/icon.png` als Favicon. Electron-Builder nutzt das Icon für die EXE und Desktop-Verknüpfung. |
 | Mehr Story | Zwei optionale Nebenkampagnen in 12 neuen Karten (siehe Abschnitt 4). |
@@ -70,18 +70,25 @@ spielt Spieler 1 wie gewohnt mit W A S D und E/Z/F.
 2. **Gast:** Spiel öffnen → Titelmenü → „Online-Multiplayer“ → Code eingeben →
    „Beitreten“. Das Gast-Fenster zeigt das Live-Spielbild und ein Steuerkreuz mit
    A-Knopf. Tastatur: Pfeiltasten/WASD und Enter/Leertaste/E. Esc trennt.
-3. **Verbindung:** PeerJS baut eine direkte, verschlüsselte WebRTC-Verbindung zwischen
-   den beiden Geräten auf. Der öffentliche PeerJS-Vermittlungsserver (`0.peerjs.com`)
-   hilft nur beim Finden; Spielbild (JPEG, ca. 10–12 Bilder/s), Musikname und
-   Tastenbefehle gehen direkt von Gerät zu Gerät. Es gibt kein Konto und keinen Server,
-   der Spielstände speichert. Höchstens ein Gast pro Raum.
+3. **Verbindung:** PeerJS baut eine verschlüsselte WebRTC-Verbindung zwischen den
+   beiden Geräten auf. Der öffentliche PeerJS-Vermittlungsserver (`0.peerjs.com`) hilft
+   nur beim Finden; STUN ermittelt die öffentlichen Adressen. Klappt eine direkte
+   Verbindung nicht (z. B. Mobilfunk oder Schul-/Firmennetz), leiten TURN-Relais die
+   verschlüsselten Daten weiter. Spielbild (JPEG, ca. 10–12 Bilder/s), Musikname und
+   Tastenbefehle gehen nie unverschlüsselt über einen Server. Es gibt kein Konto und
+   keinen Server, der Spielstände speichert. Höchstens ein Gast pro Raum. Bei kurzen
+   Netzaussetzern hält der Host den Raum offen und baut die Verbindung zum
+   Vermittlungsserver neu auf (bis zu 6 Versuche); der Gast versucht beim Beitritt und
+   nach einem Abbruch bis zu 3-mal automatisch neu zu verbinden.
 4. **Trennung:** „Raum beenden“ beim Host oder „Trennen“/Esc beim Gast beendet die
    Verbindung. Der Host kann danach normal weiterspielen; sein lokaler Koop-Schalter
    wird auf den Stand von vorher zurückgesetzt.
 5. **Voraussetzungen:** Beide Geräte brauchen dieselbe Spielversion und Internet.
    Der Host sollte das Spiel im Vordergrund lassen, damit das Bild flüssig bleibt.
-   Bei sehr strengen Firmen-/Schulnetzen (symmetrisches NAT ohne TURN-Server) kann der
-   direkte Verbindungsaufbau scheitern; ein eigener TURN-Server ist nicht eingerichtet.
+   Als TURN-Relais sind zwei öffentliche Server eingetragen (QuickBlox über UDP und TCP
+   3478, Crewlink über UDP 3478). Sie sind kostenlos, aber ohne Verfügbarkeitsgarantie.
+   Für einen Dauerbetrieb kann man sie in `spiel/engine/online.js` (`EIS`) durch einen
+   eigenen TURN-Server ersetzen. In der Android-App ist das Internet-Recht gesetzt.
 
 ## 4. Umfang
 
@@ -211,7 +218,7 @@ Lautstärke sind in den Optionen einstellbar; die erste Eingabe startet den Ton.
   Meisterhalle; Start der Skripte `am_aurora` und `nb_mara` ohne Fehler; Tonzustand
   `running` nach Eingabe. In der Konsole: keine Spielfehler, nur Autoplay- und
   Canvas-Hinweise.
-- **Online-Multiplayer im echten Browser geprüft:** Zwei getrennte Browser-Seiten
+- **Online-Multiplayer im selben Browser geprüft:** Zwei getrennte Browser-Seiten
   (Host und Gast) über den öffentlichen PeerJS-Vermittlungsserver verbunden; der Gast
   trat mit einem echten 6-stelligen Raumcode bei. Der Host lud seinen Spielstand in
   Lindenfurt, der Gast sah laufende Live-Bilder (JPEG-Frames kamen an, Gast-Zeichenfläche
@@ -219,6 +226,24 @@ Lautstärke sind in den Optionen einstellbar; die erste Eingabe startet den Ton.
   nach rechts und in einem zweiten Testlauf bis (14,19) nach links.
   Mit A/Enter öffnete der Gast an Tante Odas NPC das echte Dialogfenster („Tante Oda“).
   Die Trennfunktion beendete die Verbindung; keine Fehler in der Konsole.
+- **Online-Multiplayer über zwei getrennte Netze geprüft:** Host war der Cloud-Browser
+  dieser Arbeitsumgebung, Gast ein GitHub-Actions-Runner (Ubuntu) in einem anderen
+  Netzwerk mit eigenem Headless-Chromium und lokal ausgeliefertem `spiel/` (gleiche
+  Skripte, Commit `e5b8194`). **Direkter Lauf:** Verbindung über STUN (`srflx`/`srflx`),
+  33 JPEG-Bilder empfangen, keine Spielfehler. **Relay-Lauf** mit erzwungenem
+  `iceTransportPolicy: 'relay'` auf beiden Seiten: Verbindung über
+  `turn:turn.quickblox.com:3478?transport=udp`, Kandidaten `relay`/`relay`, 29 Bilder
+  empfangen. Der Gast hielt Pfeil rechts 1,6 s; Spieler 2 wurde auf dem frischen
+  Spielstand des Hosts erzeugt und lief nach rechts bis Feld (28,19). Läufe:
+  [direkt](https://github.com/morretv/auraland/actions/runs/53061654623),
+  [Relay](https://github.com/morretv/auraland/actions/runs/53062034357). Der
+  vorübergehende Test-Workflow wurde danach wieder entfernt.
+- **Verpackung geprüft:** Der GitHub-Actions-Lauf
+  [53062034323](https://github.com/morretv/auraland/actions/runs/53062034323) baute
+  EXE und APK erfolgreich. Die APK enthält laut `aapt` das Recht
+  `android.permission.INTERNET` sowie `assets/public/engine/online.js` und
+  `assets/public/netz/peerjs.min.js`; im Electron-Paket liegen die aktualisierten
+  Online-Dateien mit TURN-Konfiguration.
 - Screenshots in `test_bilder/`: `r3_titel2.png`, `r3_welt_gen12.png`,
   `r3_welt_gen45_banner.png`, `r3_welt_gen8.png`, `r3_kampf_koop.png`,
   `r3_kristallmarkt.png`, `r3_meisterhalle.png`, `r4_online_panel.png`,
@@ -234,8 +259,9 @@ Lautstärke sind in den Optionen einstellbar; die erste Eingabe startet den Ton.
 - Der komplette Hauptdurchlauf beider Enden mit der neuen Engine (Soul-Link/Epochen)
   wurde nicht erneut gespielt; die alten Durchläufe stammen aus einer früheren Runde.
 - Windows-EXE und Android-APK werden über GitHub Actions gebaut (siehe Abschnitt 11).
-  Die EXE mit dem neuen Icon und die APK mit Online-Multiplayer wurden nicht auf
-  einem echten Windows-PC, Android-Gerät oder zwischen getrennten Netzen gestartet.
+  Die EXE und die APK mit Online-Multiplayer wurden nicht auf einem echten Windows-PC
+  oder Android-Gerät gestartet. Die Netzprüfung lief mit Browser-Chromium auf beiden
+  Seiten (Cloud und GitHub-Runner), nicht mit installierter EXE/APK auf realen Geräten.
 - Handy-Bildschirmknöpfe, Maus und Touch wurden nicht auf einem echten Gerät getestet.
 
 ## 10. Spielzeit – ehrliche Schätzung
@@ -263,7 +289,7 @@ Der F9-Spielzeitmesser zählt die echte Zeit mit.
 Die vollständige Anleitung steht in `verpackung/ANLEITUNG.md`.
 
 **Windows:** `bash verpackung/baue_exe.sh` (auf Windows in Git Bash). Auf einem
-Windows-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.0.0.exe`. Auf
+Windows-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.0.1.exe`. Auf
 Linux baut das Skript ohne Wine automatisch das portable ZIP
 `verpackung/electron/dist/Auraland-Windows-x64.zip`.
 
@@ -279,21 +305,21 @@ stehen `"buildResources": "build"` und `"win.icon": "build/icon.ico"`. Der
 auf Knopfdruck beides. Die fertigen Dateien liegen unter **Actions → Lauf → Artifacts**
 (`Auraland-Windows-EXE` und `Auraland-Android-APK`).
 
-**Release bauen:** Ein Versions-Tag wie `v1.0.0` startet denselben Bau und legt
+**Release bauen:** Ein Versions-Tag wie `v1.0.1` startet denselben Bau und legt
 zusätzlich automatisch ein GitHub-Release mit EXE und APK an:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
 
 | Ergebnis | Status |
 |---|---|
-| Windows Installations-EXE | Wird bei jedem Push über GitHub Actions gebaut; Ergebnis und Datei unter Actions → Lauf → Artifacts. Nicht auf einem echten Windows-PC gestartet. |
+| Windows Installations-EXE | Wird bei jedem Push über GitHub Actions gebaut; Ergebnis und Datei unter Actions → Lauf → Artifacts. Enthält die Online-Dateien mit TURN; nicht auf einem echten Windows-PC gestartet. |
 | Windows portables ZIP | liegt noch aus einer früheren Runde unter `verpackung/electron/dist/` (nicht im Git); enthält den alten Stand |
-| Android-APK | Wird bei jedem Push über GitHub Actions gebaut; Ergebnis und Datei unter Actions → Lauf → Artifacts. Nicht auf einem echten Android-Gerät gestartet. |
+| Android-APK | Wird bei jedem Push über GitHub Actions gebaut; Ergebnis und Datei unter Actions → Lauf → Artifacts. Enthält das Internet-Recht und die Online-Dateien; nicht auf einem echten Android-Gerät gestartet. |
 
 ## 12. Bekannte Grenzen
 
@@ -302,10 +328,12 @@ Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
   des Hosts als Live-Stream (ca. 10–12 Bilder/s) und steuert Spieler 2 mit leichter
   Netzverzögerung; er hat keinen eigenen Beutel und kein eigenes Team, sondern hilft
   wie im lokalen Koop mit der Partner-Aura. Der Host muss im Spiel bleiben und sollte
-  das Fenster im Vordergrund haben. Online-Tests liefen zwischen zwei Browser-Seiten
-  im selben Cloud-Browser über den echten PeerJS-Server, nicht zwischen zwei getrennten
-  Geräten/Netzen; EXE und APK mit Online-Funktion wurden noch nicht auf echten Geräten
-  getestet.
+  das Fenster im Vordergrund haben. Getestet wurde Browser-Chromium auf zwei getrennten
+  Netzen (Cloud-Browser als Host, GitHub-Actions-Runner als Gast), direkt über STUN und
+  erzwungen über TURN. Nicht getestet: echte physische Geräte, EXE/APK auf realen
+  Geräten, Mobilfunk-NAT und Firewalls, die UDP und TCP 3478 komplett blockieren.
+  Die öffentlichen PeerJS- und TURN-Server sind kostenlos und ohne
+  Verfügbarkeitsgarantie; für Dauerbetrieb ist ein eigener TURN-Server empfehlenswert.
 - **Soul-Link** ist eine optionale Spielvariante für neue Spiele. Bestehende Spielstände
   lassen sich nicht nachträglich auf Soul-Link umstellen.
 - **Kartenwachstum** erfolgt rechts und unten; alte Kartenkoordinaten bleiben gleich.
@@ -318,7 +346,7 @@ Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
 - **APK/EXE** werden über GitHub Actions gebaut (siehe Abschnitt 11). Das alte portable
   ZIP unter `verpackung/electron/dist/` enthält einen früheren Stand.
 - **Seiten-Cache:** Nach eigenen Änderungen an Dateien in `spiel/` die Versionszahl in
-  `spiel/index.html` erhöhen (aktuell `?v=10`).
+  `spiel/index.html` erhöhen (aktuell `?v=11`).
 
 ## 13. Herkunft und Rechte
 

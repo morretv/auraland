@@ -1,7 +1,7 @@
 name: Auraland bauen (EXE und APK)
 
 # Baut bei jedem Hochladen (auf jedem Branch), bei Versions-Tags (v*) und auf Knopfdruck:
-#   1. ein Windows-Installationsprogramm (Auraland-Setup-<Version>.exe)
+#   1. ein Windows-Installationsprogramm (Auraland-Setup-*.exe)
 #   2. eine Android-App (Auraland-Android-debug.apk)
 # Die fertigen Dateien liegen danach unter "Actions" -> Lauf -> "Artifacts".
 # Wird ein Tag wie v1.0.0 hochgeladen, legen dieselben Dateien zusätzlich
@@ -130,7 +130,7 @@ jobs:
             Offizielle Version ${{ github.ref_name }} als Windows-Programm und Android-App.
 
             ### Enthalten
-            - **Windows-Setup** (`Auraland-Setup-<Version>.exe`): Installationsprogramm für Windows 10/11 (64 Bit). Legt eine Desktop-Verknüpfung mit dem Auraland-Icon an.
+            - **Windows-Setup** (`Auraland-Setup-*.exe`): Installationsprogramm für Windows 10/11 (64 Bit). Legt eine Desktop-Verknüpfung mit dem Auraland-Icon an.
             - **Android-App** (`app-debug.apk`): Debug-APK für Android. Zum Installieren auf dem Handy muss die Installation aus unbekannten Quellen erlaubt sein.
 
             ### Funktionen
