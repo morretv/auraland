@@ -5,7 +5,7 @@ name: Online-Test (getrenntes Netz)
 on:
   push:
     paths:
-      - 'test_online/**'
+      - 'test_online/trigger.txt'
       - '.github/workflows/online-test.yml'
   workflow_dispatch:
 

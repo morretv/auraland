@@ -250,40 +250,67 @@
       statusText('Raum wird erstellt …');
       peer = new window.Peer(id, PEER_OPT);
       NET.peer = peer; NET.rolle = 'host'; NET.raumCode = code;
+      var warSchonOffen = false;
+      var netzFehler = 0;
+      var netzTimer = null;
+
+      // Kurze Aussetzer des Vermittlungsservers dürfen den Raum nicht schließen.
+      // Der Raumcode bleibt gültig; die WebRTC-Verbindung zum Gast läuft ohnehin
+      // direkt bzw. über TURN weiter und braucht den Vermittler nicht.
+      function vermittlungWiederherstellen() {
+        if (NET.peer !== peer || peer.destroyed || netzTimer) return;
+        netzFehler++;
+        if (netzFehler > 6) {
+          statusText('Der Vermittlungsserver ist nicht erreichbar. Bitte Internetverbindung prüfen und erneut versuchen.', 'fehler');
+          NET.beenden(true);
+          return;
+        }
+        if (netzFehler === 1 && AL.toast) AL.toast('Vermittlungsserver kurz weg – der Raum bleibt offen, Verbindung wird wiederhergestellt.', '#ffd166');
+        statusText('Vermittlungsserver kurz nicht erreichbar – Verbindung wird wiederhergestellt (' + netzFehler + '/6) …', 'fehler');
+        var warte = Math.min(1500 * netzFehler, 9000);
+        netzTimer = setTimeout(function () {
+          netzTimer = null;
+          if (NET.peer !== peer || peer.destroyed) return;
+          try { peer.reconnect(); } catch (e) {}
+          // Nach 7 Sekunden prüfen, ob der Raum wieder angebunden ist.
+          netzTimer = setTimeout(function () {
+            netzTimer = null;
+            if (NET.peer === peer && !peer.destroyed && peer.disconnected) vermittlungWiederherstellen();
+          }, 7000);
+        }, warte);
+      }
+
       peer.on('open', function () {
         if (NET.peer !== peer) return;
-        NET._koopVorher = !!AL.OPT.koop;
-        AL.OPT.koop = true;
-        if (AL.S) AL.S.koop = true;
-        hostLeisteAktualisieren();
-        statusText('Raum ' + code + ' ist offen. Schließe dieses Fenster und starte oder lade dein Spiel; sobald dein Freund beitritt, läuft sein Spieler 2 mit.', 'ok');
-        if (AL.toast) AL.toast('Online-Raum ' + code + ' erstellt. Code an deinen Freund weitergeben!', '#9ff5e6');
-        schliessePanel();
+        if (netzTimer) { clearTimeout(netzTimer); netzTimer = null; }
+        netzFehler = 0;
+        if (!warSchonOffen) {
+          warSchonOffen = true;
+          NET._koopVorher = !!AL.OPT.koop;
+          AL.OPT.koop = true;
+          if (AL.S) AL.S.koop = true;
+          hostLeisteAktualisieren();
+          statusText('Raum ' + code + ' ist offen. Schließe dieses Fenster und starte oder lade dein Spiel; sobald dein Freund beitritt, läuft sein Spieler 2 mit.', 'ok');
+          if (AL.toast) AL.toast('Online-Raum ' + code + ' erstellt. Code an deinen Freund weitergeben!', '#9ff5e6');
+          schliessePanel();
+        } else {
+          hostLeisteAktualisieren();
+          if (AL.toast) AL.toast('Vermittlungsserver wieder verbunden. Raum ' + code + ' bleibt offen.', '#9ff5e6');
+        }
       });
       peer.on('connection', function (conn) { hostBeitretenErlauben(conn); });
-      var reconnectTimer = null;
-      peer.on('disconnected', function () {
-        // Verbindung zum Vermittlungsserver kurz weg: nach kurzer Pause neu verbinden, Raum bleibt.
-        if (NET.peer !== peer || peer.destroyed || reconnectTimer) return;
-        reconnectTimer = setTimeout(function () {
-          reconnectTimer = null;
-          if (NET.peer === peer && !peer.destroyed && peer.disconnected) {
-            try { peer.reconnect(); } catch (e) {}
-          }
-        }, 1500);
-      });
+      peer.on('disconnected', function () { vermittlungWiederherstellen(); });
       peer.on('error', function (err) {
         if (NET.peer !== peer) return;
         var typ = err && err.type ? err.type : '';
-        if (typ === 'unavailable-id' && versuch < 3) {
+        if (typ === 'unavailable-id' && !warSchonOffen && versuch < 3) {
           versuch++;
           try { peer.destroy(); } catch (e) {}
           startePeer();
           return;
         }
-        if (typ === 'network' || typ === 'server-error' || typ === 'socket-error' || typ === 'socket-closed') {
-          statusText('Der Vermittlungsserver ist nicht erreichbar. Bitte Internetverbindung prüfen und erneut versuchen.', 'fehler');
-          NET.beenden(true);
+        if (typ === 'network' || typ === 'server-error' || typ === 'socket-error' || typ === 'socket-closed' || typ === 'unavailable-id') {
+          vermittlungWiederherstellen();
           return;
         }
         if (typ !== 'peer-unavailable') {

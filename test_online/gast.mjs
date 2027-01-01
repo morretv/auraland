@@ -1,9 +1,24 @@
 // Vorübergehender Online-Test: startet einen Gast in einem anderen Netzwerk
 // (GitHub-Actions-Runner) und tritt dem Raum aus test_online/params.json bei.
 import { chromium } from 'playwright';
-import fs from 'node:fs';
 
-const params = JSON.parse(fs.readFileSync(new URL('./params.json', import.meta.url), 'utf8'));
+const RAW = 'https://raw.githubusercontent.com/morretv/auraland/freebuff/923babeffbd9ec9e77a07510/test_online/params.json';
+let params = null;
+for (let i = 0; i < 150; i++) {
+  try {
+    const r = await fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
+      const p = await r.json();
+      if (p && p.code && /^[A-Z0-9]{6}$/.test(p.code)) { params = p; break; }
+    }
+  } catch (e) {}
+  await new Promise((r) => setTimeout(r, 2000));
+}
+if (!params) {
+  console.error('FEHLER: Kein Raumcode in test_online/params.json gefunden.');
+  process.exit(1);
+}
+console.log('Testparameter:', JSON.stringify(params));
 const relay = !!params.relay;
 const browser = await chromium.launch({
   headless: true,
