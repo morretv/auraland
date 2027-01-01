@@ -76,6 +76,28 @@ const page = await browser.newPage();
 const logs = [];
 page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
 page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
+page.on('requestfailed', (req) => logs.push('requestfailed: ' + req.url() + ' ' + ((req.failure() || {}).errorText || '')));
+
+// WebSocket-Auftritte der Seite protokollieren (nur Diagnose).
+await page.addInitScript(() => {
+  const OrigWS = window.WebSocket;
+  if (!OrigWS) return;
+  function LogWS(url, protocols) {
+    console.log('TEST_WS_OPENING ' + url);
+    const ws = protocols !== undefined ? new OrigWS(url, protocols) : new OrigWS(url);
+    if (ws && ws.addEventListener) {
+      ws.addEventListener('open', () => console.log('TEST_WS_OPEN ' + url));
+      ws.addEventListener('error', () => console.log('TEST_WS_ERROR ' + url));
+      ws.addEventListener('close', (e) => console.log('TEST_WS_CLOSE ' + url + ' code=' + e.code + ' reason=' + e.reason));
+    }
+    return ws;
+  }
+  LogWS.prototype = OrigWS.prototype;
+  LogWS.CONNECTING = OrigWS.CONNECTING; LogWS.OPEN = OrigWS.OPEN;
+  LogWS.CLOSING = OrigWS.CLOSING; LogWS.CLOSED = OrigWS.CLOSED;
+  Object.setPrototypeOf(LogWS, OrigWS);
+  window.WebSocket = LogWS;
+});
 
 // Im Relay-Test werden alle WebRTC-Verbindungen auf TURN beschränkt.
 if (relay) {

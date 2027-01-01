@@ -34,5 +34,23 @@ jobs:
       - name: Spielseite prüfen
         run: test -f spiel/index.html && echo 'Spielseite vorhanden'
 
+      - name: Vermittlungsserver prüfen
+        run: |
+          node - <<'EOF'
+          const ntfy = async (m) => { console.log(m); try { await fetch('https://ntfy.sh/auraland-a1-923babe', { method: 'POST', body: '[' + new Date().toISOString() + '] ' + m }); } catch (e) {} };
+          (async () => {
+            try {
+              const r = await fetch('https://0.peerjs.com/peerjs/id?ts=' + Date.now());
+              await ntfy('HTTP 0.peerjs.com: ' + r.status + ' ' + (await r.text()).slice(0, 40));
+            } catch (e) { await ntfy('HTTP 0.peerjs.com FEHLER: ' + String(e)); }
+            const id = 'auralandtest' + Math.random().toString(36).slice(2, 8);
+            const ws = new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id=' + id + '&token=abc123&version=1.5.5');
+            ws.onopen = () => { ntfy('WSS 0.peerjs.com: OFFEN'); ws.close(); };
+            ws.onerror = (e) => { ntfy('WSS 0.peerjs.com: FEHLER ' + ((e && e.message) || (e && e.type) || e)); };
+            ws.onclose = (e) => { ntfy('WSS 0.peerjs.com: ZU ' + e.code + ' ' + e.reason); };
+            setTimeout(() => process.exit(0), 8000);
+          })();
+          EOF
+
       - name: Gast-Verbindung testen
         run: node test_online/gast.mjs
