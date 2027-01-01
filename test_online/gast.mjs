@@ -109,14 +109,42 @@ try {
   await page.evaluate((c) => AL.NET.gastBeitreten(c), params.code);
 
   let info = null;
-  for (let i = 0; i < 90; i++) {
+  const diag = [];
+  async function sammleDiag(label) {
+    const d = await page.evaluate(async () => {
+      const out = {
+        info: AL.NET.info(),
+        panelStatus: (document.getElementById('online-status') || {}).textContent || '',
+        gastStatus: (document.getElementById('online-gast-status') || {}).textContent || '',
+        gastFensterHidden: (document.getElementById('online-gast') || {}).hidden,
+        peerDisconnected: AL.NET.peer ? AL.NET.peer.disconnected : null
+      };
+      const pc = AL.NET.conn && AL.NET.conn.peerConnection;
+      if (pc) {
+        out.pc = { ice: pc.iceConnectionState, conn: pc.connectionState, sig: pc.signalingState, gather: pc.iceGatheringState };
+        const s = await pc.getStats();
+        const cands = []; const pairs = [];
+        s.forEach((r) => {
+          if (r.type === 'local-candidate' || r.type === 'remote-candidate') cands.push({ side: r.type, type: r.candidateType, proto: r.protocol, port: r.port, url: r.url || '' });
+          if (r.type === 'candidate-pair') pairs.push({ state: r.state, nominated: r.nominated, selected: r.selected });
+        });
+        out.cands = cands; out.pairs = pairs;
+      }
+      return out;
+    });
+    d.label = label;
+    diag.push(d);
+  }
+  for (let i = 0; i < 70; i++) {
     await page.waitForTimeout(500);
     info = await page.evaluate(() => AL.NET.info());
+    if (i === 9 || i === 29 || i === 48) await sammleDiag('t+' + ((i + 1) * 0.5) + 's');
     if (info.verbunden && info.framesEmpfangen >= 6) break;
   }
   if (!info || !info.verbunden || info.framesEmpfangen < 6) {
-    const status = await page.locator('#online-gast-status').textContent().catch(() => '');
-    await melde('FEHLER: keine Verbindung oder keine Bilder ' + JSON.stringify({ relay, info, status, logs: logs.slice(-25) }));
+    await sammleDiag('ende');
+    const relevant = logs.filter((l) => !/AudioContext/.test(l)).slice(-15);
+    await melde('FEHLER: keine Verbindung oder keine Bilder ' + JSON.stringify({ relay, diag, logs: relevant }));
     await aufraeumen(1);
   }
   await melde('Verbunden, Bilder empfangen: ' + info.framesEmpfangen);
