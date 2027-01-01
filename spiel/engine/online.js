@@ -205,7 +205,9 @@
       hostLeisteAktualisieren();
       if (AL.toast) AL.toast('Spieler 2 ist online! Pfeiltasten/WASD laufen, Enter/Space redet.', '#9ff5e6');
       if (AL.AUDIO) { try { AL.AUDIO.sfx('orden'); } catch (e) {} }
-      if (!AL.OPT.koop) { AL.OPT.koop = true; if (AL.S) AL.S.koop = true; if (AL.spieler2Aktualisieren) AL.spieler2Aktualisieren(); }
+      if (!AL.OPT.koop) { AL.OPT.koop = true; if (AL.S) AL.S.koop = true; }
+      // Spieler 2 immer erzeugen, auch wenn Koop schon vor dem Raum an war.
+      if (AL.spieler2Aktualisieren) AL.spieler2Aktualisieren();
       sendeJson({ t: 'willkommen', raum: NET.raumCode });
       var tr = (AL.AUDIO && AL.AUDIO.aktuell) ? AL.AUDIO.aktuell() : null;
       sendeJson({ t: 'zustand', modus: AL.modus, track: tr || '' });
@@ -361,8 +363,8 @@
     if (!AL.OPT.koop) {
       AL.OPT.koop = true;
       if (AL.S) AL.S.koop = true;
-      if (AL.spieler2Aktualisieren) AL.spieler2Aktualisieren();
     }
+    if (AL.W && !AL.W.p2 && AL.spieler2Aktualisieren) AL.spieler2Aktualisieren();
     var jetzt = Date.now();
     if (jetzt - NET._letzteBildZeit < 85 || NET._sendet) return;
     var dc = NET.conn.dataChannel;
@@ -434,9 +436,11 @@
     var peer = new window.Peer(undefined, PEER_OPT);
     NET.peer = peer; NET.rolle = 'gast'; NET.raumCode = null;
     if (neuerVersuch) {
-      if (gastFenster) {
+      if (gastModus && gastFenster) {
         gastStatus.textContent = 'Verbindung verloren – neuer Versuch ' + gastVersuche + ' von 3 …';
         gastStatus.className = 'online-status';
+      } else {
+        statusText('Verbinde mit Raum ' + code + ' … (Versuch ' + (gastVersuche + 1) + ' von 3)', '');
       }
     } else {
       statusText('Verbinde mit Raum ' + code + ' …');
@@ -452,6 +456,16 @@
       NET.verbunden = false;
       if (gastModus) {
         gastVerbindungWeg(text, !!(auto && (warVerbunden || neuerVersuch)));
+      } else if (auto && NET.rolle === 'gast' && gastLetzterCode && gastVersuche < 3) {
+        // Kurzer Aussetzer schon beim ersten Beitritt: automatisch neu versuchen.
+        gastVersuche++;
+        statusText('Vermittlungsserver kurz nicht erreichbar – neuer Versuch ' + gastVersuche + ' von 3 …', 'fehler');
+        if (gastWiederverbindenTimer) clearTimeout(gastWiederverbindenTimer);
+        gastWiederverbindenTimer = setTimeout(function () {
+          gastWiederverbindenTimer = null;
+          if (!gastLetzterCode || NET.rolle !== 'gast') return;
+          verbindeGast(gastLetzterCode, true);
+        }, 1800);
       } else {
         statusText(text, 'fehler');
         NET.beenden(true);
@@ -469,7 +483,7 @@
       gastTimer = setTimeout(function () {
         gastTimer = null;
         if (NET.conn !== conn || NET.verbunden) return;
-        zuEnde('Verbindung fehlgeschlagen. Der Raum ist vielleicht geschlossen oder das Netzwerk blockiert die Verbindung.', true);
+        zuEnde('Verbindung fehlgeschlagen. Der Raum ist vielleicht geschlossen oder das Netzwerk blockiert die Verbindung.', gastModus);
       }, 25000);
       conn.on('open', function () {
         if (NET.conn !== conn) return;
@@ -501,8 +515,7 @@
         if (gastModus || neuerVersuch) zuEnde('Der Raum ist nicht mehr erreichbar. Der Host hat ihn vermutlich beendet.', false);
         else zuEnde('Kein Raum mit dem Code ' + code + ' gefunden. Bitte den Code prüfen.', false);
       } else if (typ === 'network' || typ === 'server-error' || typ === 'socket-error' || typ === 'socket-closed') {
-        if (gastModus) zuEnde('Der Vermittlungsserver ist kurz nicht erreichbar. Bitte Internetverbindung prüfen.', true);
-        else zuEnde('Der Vermittlungsserver ist nicht erreichbar. Bitte Internetverbindung prüfen.', false);
+        zuEnde('Der Vermittlungsserver ist kurz nicht erreichbar. Bitte Internetverbindung prüfen.', true);
       } else {
         zuEnde('Verbindung fehlgeschlagen: ' + (err && err.message ? err.message : typ), false);
       }
@@ -879,6 +892,8 @@
       letzteFrameGroesse: NET.letzteFrameGroesse, letzterFrameZeit: NET.letzterFrameZeit,
       remoteHalt: NET._remoteHalt.slice(), gastModus: gastModus, gastGetrennt: gastGetrennt,
       gastVersuche: gastVersuche, turnVorhanden: NET.turnVorhanden,
+      p2Bereit: !!(AL.W && AL.W.p2),
+      p2: (AL.W && AL.W.p2) ? { tx: AL.W.p2.tx, ty: AL.W.p2.ty } : null,
       iceState: pc ? pc.iceConnectionState : '', connectionState: pc ? pc.connectionState : '',
       peerVorhanden: typeof window.Peer === 'function'
     };

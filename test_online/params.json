@@ -1,5 +1,5 @@
 {
-  "code": "AA8Q8R",
-  "relay": false,
-  "keepOpenMs": 20000
+  "code": "",
+  "relay": true,
+  "keepOpenMs": 45000
 }
