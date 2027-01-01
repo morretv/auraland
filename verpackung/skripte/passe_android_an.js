@@ -5,7 +5,9 @@
  *
  * 1. AndroidManifest.xml: Bildschirmausrichtung "sensorLandscape" (Querformat),
  *    damit das 16:9-Spiel nicht im Hochformat gedreht wird.
- * 2. styles.xml: Vollbild für AppTheme.NoActionBar (Statusleiste ausblenden).
+ * 2. AndroidManifest.xml: Internet-Recht (INTERNET) sicherstellen, damit der
+ *    Online-Multiplayer in der APK Verbindungen aufbauen darf.
+ * 3. styles.xml: Vollbild für AppTheme.NoActionBar (Statusleiste ausblenden).
  */
 'use strict';
 
@@ -37,6 +39,27 @@ function passeManifestAn() {
   meldung('AndroidManifest.xml: Querformat (sensorLandscape) eingetragen.');
 }
 
+function sichereInternetRecht() {
+  const datei = path.join(projekt, 'app', 'src', 'main', 'AndroidManifest.xml');
+  if (!fs.existsSync(datei)) {
+    meldung('WARNUNG: AndroidManifest.xml nicht gefunden: ' + datei);
+    return;
+  }
+  let text = fs.readFileSync(datei, 'utf8');
+  // Bereits vorhanden (z. B. aus der Capacitor-Vorlage)? Dann nichts tun.
+  if (/android\.permission\.INTERNET/.test(text)) {
+    meldung('AndroidManifest.xml: Internet-Recht ist schon vorhanden.');
+    return;
+  }
+  if (!text.includes('</manifest>')) {
+    meldung('WARNUNG: </manifest> in AndroidManifest.xml nicht gefunden (Internet-Recht fehlt).');
+    return;
+  }
+  text = text.replace('</manifest>', '    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>');
+  fs.writeFileSync(datei, text, 'utf8');
+  meldung('AndroidManifest.xml: Internet-Recht (INTERNET) eingetragen.');
+}
+
 function passeStylesAn() {
   const datei = path.join(projekt, 'app', 'src', 'main', 'res', 'values', 'styles.xml');
   if (!fs.existsSync(datei)) {
@@ -65,4 +88,5 @@ if (!fs.existsSync(projekt)) {
   process.exit(1);
 }
 passeManifestAn();
+sichereInternetRecht();
 passeStylesAn();

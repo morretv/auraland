@@ -1,6 +1,6 @@
 {
   "name": "auraland-android",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Auraland als Android-App (Capacitor-Hülle um das Browser-Spiel)",
   "private": true,
   "scripts": {

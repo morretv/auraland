@@ -7,10 +7,12 @@
  *   - Ein zweiter Spieler tritt mit dem Code von einem anderen Gerät bei.
  *     Er sieht das Spielbild des Hosts als Live-Bild und steuert Spieler 2
  *     (Richtungstasten/WASD + A/Enter).
- *   - Die Verbindung läuft direkt über WebRTC (PeerJS). Der öffentliche
+ *   - Die Verbindung läuft über WebRTC (PeerJS). Der öffentliche
  *     PeerJS-Vermittlungsserver stellt nur die Verbindung her; Spielbild,
- *     Musikname und Tasten werden direkt zwischen den beiden Geräten
- *     übertragen. Es werden keine Spielstände auf einem Server gespeichert.
+ *     Musikname und Tasten laufen verschlüsselt direkt zwischen den beiden
+ *     Geräten. Klappt das wegen NAT/Firewall nicht, leiten TURN-Relais die
+ *     verschlüsselten Daten weiter. Es werden keine Spielstände auf einem
+ *     Server gespeichert.
  *
  * Öffentliche Schnittstelle AL.NET:
  *   AL.NET.oeffnePanel()        Online-Fenster öffnen (aus dem Titelmenü)
@@ -40,17 +42,38 @@
     _koopVorher: false,
     _sendet: false,
     _letzteBildZeit: 0,
-    _letzterZug: ''
+    _letzterZug: '',
+    turnVorhanden: false
   };
 
   var RAUM_PREFIX = 'auraland-a1-';
   var CODE_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  // STUN ermittelt die öffentliche Adresse. TURN-Relais leiten die Daten weiter,
+  // wenn eine direkte Verbindung durch NAT oder Firewall nicht klappt (z. B.
+  // Mobilfunk oder Schul-/Firmennetz). Die Daten bleiben dabei durch WebRTC
+  // (DTLS) Ende-zu-Ende verschlüsselt. Die beiden TURN-Einträge sind öffentliche
+  // Relais ohne Verfügbarkeitsgarantie; für einen Dauerbetrieb kann man sie
+  // durch einen eigenen TURN-Server ersetzen (siehe README).
   var EIS = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:global.stun.twilio.com:3478' }
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: 'stun:global.stun.twilio.com:3478' },
+    {
+      urls: [
+        'turn:turn.quickblox.com:3478?transport=udp',
+        'turn:turn.quickblox.com:3478?transport=tcp'
+      ],
+      username: 'quickblox',
+      credential: 'baccb97ba2d92d71e26eb9886da5f1e0'
+    },
+    {
+      urls: 'turn:turn.bettercrewl.ink:3478?transport=udp',
+      username: 'M9DRVaByiujoXeuYAAAG',
+      credential: 'TpHR9HQNZ8taxjb3'
+    }
   ];
-  var PEER_OPT = { debug: 0, config: { iceServers: EIS } };
+  var PC_CONFIG = { iceServers: EIS, iceCandidatePoolSize: 2 };
+  var PEER_OPT = { debug: 0, config: PC_CONFIG };
+  NET.turnVorhanden = EIS.some(function (s) { return String(s.urls).indexOf('turn:') >= 0 || String(s.urls).indexOf('turns:') >= 0; });
 
   var panel, leiste, leisteText, gastFenster, gastStatus, gastBild, gastCtx, gastHinweis;
   var knopfHost, knopfJoin, eingabeCode, onlineStatus;
@@ -61,8 +84,36 @@
   var gastBildAus = 0;
   var panelKeyAktiv = false;
   var panelAufloesen = null;
+  var gastLetzterCode = null;
+  var gastVersuche = 0;
+  var gastTimer = null;
+  var gastWiederverbindenTimer = null;
 
   function $(id) { return document.getElementById(id); }
+
+  // Schließt eine Verbindung, deren ICE-Pfad endgültig gescheitert ist, damit
+  // Host und Gast sauber neu verhandeln können.
+  function verbindungUeberwachen(conn) {
+    function pruefe() {
+      var pc = conn.peerConnection;
+      if (!pc) return;
+      var st = pc.iceConnectionState;
+      if (st === 'failed' || st === 'closed') {
+        try { conn.close(); } catch (e) {}
+      } else if (st === 'disconnected') {
+        setTimeout(function () {
+          var pc2 = conn.peerConnection;
+          if (pc2 && pc2.iceConnectionState === 'disconnected') {
+            try { conn.close(); } catch (e) {}
+          }
+        }, 6000);
+      }
+    }
+    try {
+      if (conn.peerConnection) conn.peerConnection.addEventListener('iceconnectionstatechange', pruefe);
+    } catch (e) {}
+    try { conn.on('iceStateChanged', pruefe); } catch (e) {}
+  }
 
   function statusText(text, art) {
     if (!onlineStatus) return;
@@ -122,18 +173,32 @@
   }
 
   function hostBeitretenErlauben(conn) {
-    if (NET.conn && NET.conn.open && NET.conn !== conn) {
-      try {
-        conn.on('open', function () {
-          try { conn.send(JSON.stringify({ t: 'voll' })); } catch (e) {}
-          setTimeout(function () { try { conn.close(); } catch (e) {} }, 600);
-        });
-      } catch (e) {}
-      return;
+    var alte = NET.conn;
+    if (alte && alte.open && alte !== conn) {
+      // Alte Verbindung darf nur dann ersetzt werden, wenn ihr ICE-Pfad schon
+      // tot ist (z. B. nach einem Netzwechsel des Gastes). Sonst ist der Raum voll.
+      var pc = alte.peerConnection;
+      var altTot = !pc || pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'closed';
+      if (!altTot) {
+        try {
+          conn.on('open', function () {
+            try { conn.send(JSON.stringify({ t: 'voll' })); } catch (e) {}
+            setTimeout(function () { try { conn.close(); } catch (e) {} }, 600);
+          });
+        } catch (e) {}
+        return;
+      }
+      NET.conn = null;
+      try { alte.close(); } catch (e) {}
+    } else if (alte && alte !== conn) {
+      NET.conn = null;
+      try { alte.close(); } catch (e) {}
     }
+    var warVerbunden = false;
     NET.conn = conn;
     conn.on('open', function () {
       if (NET.conn !== conn) return;
+      warVerbunden = true;
       NET.verbunden = true;
       NET._remoteHalt = [];
       NET._remoteAktion = false;
@@ -144,6 +209,7 @@
       sendeJson({ t: 'willkommen', raum: NET.raumCode });
       var tr = (AL.AUDIO && AL.AUDIO.aktuell) ? AL.AUDIO.aktuell() : null;
       sendeJson({ t: 'zustand', modus: AL.modus, track: tr || '' });
+      verbindungUeberwachen(conn);
     });
     conn.on('data', function (daten) { hostDaten(daten); });
     conn.on('close', function () {
@@ -153,7 +219,7 @@
       NET._remoteHalt = [];
       NET._remoteAktion = false;
       hostLeisteAktualisieren();
-      if (AL.toast) AL.toast('Spieler 2 hat den Raum verlassen. Der Code bleibt gültig: ' + NET.raumCode, '#ffd166');
+      if (warVerbunden && AL.toast) AL.toast('Spieler 2 hat den Raum verlassen. Der Code bleibt gültig: ' + NET.raumCode, '#ffd166');
     });
     conn.on('error', function () {
       if (NET.conn === conn) {
@@ -195,9 +261,16 @@
         schliessePanel();
       });
       peer.on('connection', function (conn) { hostBeitretenErlauben(conn); });
+      var reconnectTimer = null;
       peer.on('disconnected', function () {
-        // Verbindung zum Vermittlungsserver kurz weg: neu verbinden, Raum bleibt.
-        if (NET.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} }
+        // Verbindung zum Vermittlungsserver kurz weg: nach kurzer Pause neu verbinden, Raum bleibt.
+        if (NET.peer !== peer || peer.destroyed || reconnectTimer) return;
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
+          if (NET.peer === peer && !peer.destroyed && peer.disconnected) {
+            try { peer.reconnect(); } catch (e) {}
+          }
+        }, 1500);
       });
       peer.on('error', function (err) {
         if (NET.peer !== peer) return;
@@ -315,60 +388,122 @@
       return;
     }
     NET.beenden(true);
-    statusText('Verbinde mit Raum ' + code + ' …');
+    gastLetzterCode = code;
+    gastVersuche = 0;
+    if (gastWiederverbindenTimer) { clearTimeout(gastWiederverbindenTimer); gastWiederverbindenTimer = null; }
     if (AL.AUDIO && AL.AUDIO.wecke) { try { AL.AUDIO.wecke(); } catch (e) {} }
+    verbindeGast(code, false);
+  };
+
+  function verbindeGast(code, neuerVersuch) {
+    if (gastTimer) { clearTimeout(gastTimer); gastTimer = null; }
+    if (gastWiederverbindenTimer) { clearTimeout(gastWiederverbindenTimer); gastWiederverbindenTimer = null; }
+    // Alte Reste leise entfernen, ohne die Fenster zu schließen.
+    var alterConn = NET.conn; NET.conn = null;
+    if (alterConn) { try { alterConn.close(); } catch (e) {} }
+    var alterPeer = NET.peer; NET.peer = null;
+    if (alterPeer) { try { alterPeer.destroy(); } catch (e) {} }
+    NET.verbunden = false;
     var peer = new window.Peer(undefined, PEER_OPT);
-    NET.peer = peer; NET.rolle = 'gast';
+    NET.peer = peer; NET.rolle = 'gast'; NET.raumCode = null;
+    if (neuerVersuch) {
+      if (gastFenster) {
+        gastStatus.textContent = 'Verbindung verloren – neuer Versuch ' + gastVersuche + ' von 3 …';
+        gastStatus.className = 'online-status';
+      }
+    } else {
+      statusText('Verbinde mit Raum ' + code + ' …');
+    }
     var conn = null;
+    var warVerbunden = false;
+    var zuEnde = function (text, auto) {
+      if (gastTimer) { clearTimeout(gastTimer); gastTimer = null; }
+      if (NET.conn === conn) NET.conn = null;
+      if (conn) { try { conn.close(); } catch (e) {} }
+      if (NET.peer === peer) NET.peer = null;
+      try { peer.destroy(); } catch (e) {}
+      NET.verbunden = false;
+      if (gastModus) {
+        gastVerbindungWeg(text, !!(auto && (warVerbunden || neuerVersuch)));
+      } else {
+        statusText(text, 'fehler');
+        NET.beenden(true);
+      }
+    };
     peer.on('open', function () {
       if (NET.peer !== peer) return;
       try {
         conn = peer.connect(RAUM_PREFIX + code.toLowerCase(), { reliable: true });
       } catch (e) {
-        statusText('Verbindung fehlgeschlagen: ' + (e && e.message ? e.message : e), 'fehler');
+        zuEnde('Verbindung fehlgeschlagen: ' + (e && e.message ? e.message : e), false);
         return;
       }
       NET.conn = conn;
+      gastTimer = setTimeout(function () {
+        gastTimer = null;
+        if (NET.conn !== conn || NET.verbunden) return;
+        zuEnde('Verbindung fehlgeschlagen. Der Raum ist vielleicht geschlossen oder das Netzwerk blockiert die Verbindung.', true);
+      }, 25000);
       conn.on('open', function () {
         if (NET.conn !== conn) return;
+        if (gastTimer) { clearTimeout(gastTimer); gastTimer = null; }
+        warVerbunden = true;
+        gastVersuche = 0;
+        gastGetrennt = false;
         NET.raumCode = code;
         NET.verbunden = true;
-        gastGetrennt = false;
         statusText('');
-        schliessePanel();
+        if (!gastModus) schliessePanel();
         gastFensterOeffnen();
+        verbindungUeberwachen(conn);
         sendeJson({ t: 'richtung', dirs: [] });
       });
       conn.on('data', function (daten) { gastDaten(daten); });
       conn.on('close', function () {
         if (NET.conn !== conn) return;
-        gastVerbindungWeg('Der Host hat die Verbindung beendet.');
+        zuEnde(warVerbunden ? 'Verbindung zum Host verloren.' : 'Verbindung zum Raum fehlgeschlagen.', warVerbunden);
       });
       conn.on('error', function () {
-        if (NET.conn === conn && !NET.verbunden) statusText('Verbindung zum Raum fehlgeschlagen. Bitte erneut versuchen.', 'fehler');
+        if (NET.conn === conn && !NET.verbunden && !gastModus) statusText('Verbindung zum Raum fehlgeschlagen. Bitte erneut versuchen.', 'fehler');
       });
     });
     peer.on('error', function (err) {
       if (NET.peer !== peer) return;
       var typ = err && err.type ? err.type : '';
       if (typ === 'peer-unavailable') {
-        statusText('Kein Raum mit dem Code ' + code + ' gefunden. Bitte den Code prüfen.', 'fehler');
-        NET.beenden(true);
+        if (gastModus || neuerVersuch) zuEnde('Der Raum ist nicht mehr erreichbar. Der Host hat ihn vermutlich beendet.', false);
+        else zuEnde('Kein Raum mit dem Code ' + code + ' gefunden. Bitte den Code prüfen.', false);
       } else if (typ === 'network' || typ === 'server-error' || typ === 'socket-error' || typ === 'socket-closed') {
-        statusText('Der Vermittlungsserver ist nicht erreichbar. Bitte Internetverbindung prüfen.', 'fehler');
-        NET.beenden(true);
+        if (gastModus) zuEnde('Der Vermittlungsserver ist kurz nicht erreichbar. Bitte Internetverbindung prüfen.', true);
+        else zuEnde('Der Vermittlungsserver ist nicht erreichbar. Bitte Internetverbindung prüfen.', false);
       } else {
-        statusText('Verbindung fehlgeschlagen: ' + (err && err.message ? err.message : typ), 'fehler');
-        if (NET.rolle === 'gast' && !gastModus) NET.beenden(true);
+        zuEnde('Verbindung fehlgeschlagen: ' + (err && err.message ? err.message : typ), false);
       }
     });
-  };
+  }
 
-  function gastVerbindungWeg(text) {
-    if (NET.conn) { try { NET.conn.close(); } catch (e) {} }
-    NET.conn = null;
+  function gastVerbindungWeg(text, automatisch) {
+    var alter = NET.conn; NET.conn = null;
+    if (alter) { try { alter.close(); } catch (e) {} }
     NET.verbunden = false;
     gastGetrennt = true;
+    if (automatisch && gastModus && gastLetzterCode && gastVersuche < 3) {
+      gastVersuche++;
+      if (gastFenster) {
+        gastStatus.textContent = 'Verbindung verloren – neuer Versuch ' + gastVersuche + ' von 3 …';
+        gastStatus.className = 'online-status';
+      }
+      if (gastWiederverbindenTimer) clearTimeout(gastWiederverbindenTimer);
+      gastWiederverbindenTimer = setTimeout(function () {
+        gastWiederverbindenTimer = null;
+        if (!gastModus || NET.rolle !== 'gast' || !gastLetzterCode) return;
+        verbindeGast(gastLetzterCode, true);
+      }, 1800);
+      return;
+    }
+    // Endgültig getrennt: Relais und Vermittlung freigeben.
+    var alterPeer = NET.peer; NET.peer = null;
+    if (alterPeer) { try { alterPeer.destroy(); } catch (e) {} }
     if (gastFenster && !gastFenster.hidden) {
       gastStatus.textContent = text || 'Verbindung getrennt.';
       gastStatus.className = 'online-status online-fehler';
@@ -538,9 +673,13 @@
 
   NET.gastTrennen = function () {
     var warGast = (NET.rolle === 'gast') || gastModus;
-    if (NET.conn) { try { NET.conn.close(); } catch (e) {} }
+    if (gastTimer) { clearTimeout(gastTimer); gastTimer = null; }
+    if (gastWiederverbindenTimer) { clearTimeout(gastWiederverbindenTimer); gastWiederverbindenTimer = null; }
+    var alterConn = NET.conn; NET.conn = null;
+    if (alterConn) { try { alterConn.close(); } catch (e) {} }
     if (NET.peer) { try { NET.peer.destroy(); } catch (e) {} }
-    NET.conn = null; NET.peer = null; NET.verbunden = false; NET.raumCode = null; NET.rolle = null;
+    NET.peer = null; NET.verbunden = false; NET.raumCode = null; NET.rolle = null;
+    gastLetzterCode = null; gastVersuche = 0;
     gastGetrennt = false;
     gastFensterSchliessen();
     statusText('');
@@ -551,13 +690,17 @@
 
   NET.beenden = function (leise) {
     var warHost = NET.rolle === 'host';
-    if (NET.conn) {
-      try { if (NET.conn.open) NET.conn.send(JSON.stringify({ t: 'ende' })); } catch (e) {}
-      try { NET.conn.close(); } catch (e) {}
+    if (gastTimer) { clearTimeout(gastTimer); gastTimer = null; }
+    if (gastWiederverbindenTimer) { clearTimeout(gastWiederverbindenTimer); gastWiederverbindenTimer = null; }
+    var alterConn = NET.conn; NET.conn = null;
+    if (alterConn) {
+      try { if (alterConn.open) alterConn.send(JSON.stringify({ t: 'ende' })); } catch (e) {}
+      try { alterConn.close(); } catch (e) {}
     }
     if (NET.peer) { try { NET.peer.destroy(); } catch (e) {} }
-    NET.conn = null; NET.peer = null; NET.verbunden = false;
+    NET.peer = null; NET.verbunden = false;
     NET.rolle = null; NET.raumCode = null;
+    gastLetzterCode = null; gastVersuche = 0;
     NET._remoteHalt = []; NET._remoteAktion = false;
     NET._sendet = false; NET._letzterZug = '';
     if (leiste) leiste.hidden = true;
@@ -702,11 +845,14 @@
   }, 45);
 
   NET.info = function () {
+    var pc = (NET.conn && NET.conn.peerConnection) ? NET.conn.peerConnection : null;
     return {
       rolle: NET.rolle, raumCode: NET.raumCode, verbunden: NET.verbunden,
       framesGesendet: NET.framesGesendet, framesEmpfangen: NET.framesEmpfangen,
       letzteFrameGroesse: NET.letzteFrameGroesse, letzterFrameZeit: NET.letzterFrameZeit,
       remoteHalt: NET._remoteHalt.slice(), gastModus: gastModus, gastGetrennt: gastGetrennt,
+      gastVersuche: gastVersuche, turnVorhanden: NET.turnVorhanden,
+      iceState: pc ? pc.iceConnectionState : '', connectionState: pc ? pc.connectionState : '',
       peerVorhanden: typeof window.Peer === 'function'
     };
   };

@@ -1,0 +1,41 @@
+name: Online-Test (getrenntes Netz)
+
+# Vorübergehender Test: Ein GitHub-Actions-Runner in einem anderen Netzwerk
+# tritt als Gast einem Raum bei, den der Cloud-Browser hostet.
+on:
+  push:
+    paths:
+      - 'test_online/**'
+      - '.github/workflows/online-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gast:
+    name: Gast im getrennten Netz
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Playwright installieren
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Spiel lokal bereitstellen
+        run: |
+          python3 -m http.server 8123 --bind 127.0.0.1 >/tmp/http.log 2>&1 &
+          sleep 1
+          curl -s -o /dev/null -w 'Spielseite HTTP %{http_code}\n' http://127.0.0.1:8123/spiel/index.html
+
+      - name: Gast-Verbindung testen
+        run: node test_online/gast.mjs

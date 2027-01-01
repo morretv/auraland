@@ -1,7 +1,7 @@
 name: Auraland bauen (EXE und APK)
 
 # Baut bei jedem Hochladen (auf jedem Branch), bei Versions-Tags (v*) und auf Knopfdruck:
-#   1. ein Windows-Installationsprogramm (Auraland-Setup-1.0.0.exe)
+#   1. ein Windows-Installationsprogramm (Auraland-Setup-<Version>.exe)
 #   2. eine Android-App (Auraland-Android-debug.apk)
 # Die fertigen Dateien liegen danach unter "Actions" -> Lauf -> "Artifacts".
 # Wird ein Tag wie v1.0.0 hochgeladen, legen dieselben Dateien zusätzlich
@@ -30,6 +30,13 @@ jobs:
       - name: Spieldateien in den Bauordner kopieren
         working-directory: verpackung
         run: node skripte/kopiere_spiel.js electron
+
+      - name: Kopierte Online-Dateien prüfen
+        shell: bash
+        run: |
+          grep -q "turn.quickblox.com" verpackung/electron/spiel/engine/online.js
+          test -f verpackung/electron/spiel/netz/peerjs.min.js
+          echo "Online-Dateien mit TURN-Konfiguration sind im EXE-Paket enthalten."
 
       - name: Abhängigkeiten installieren
         working-directory: verpackung/electron
@@ -81,6 +88,15 @@ jobs:
       - name: APK bauen (Capacitor + Gradle)
         run: bash verpackung/baue_apk.sh
 
+      - name: APK prüfen (Internet-Recht und Online-Dateien)
+        run: |
+          APK=verpackung/android/android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" | grep -q "assets/public/engine/online.js"
+          unzip -l "$APK" | grep -q "assets/public/netz/peerjs.min.js"
+          AAPT="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt -type f | sort -V | tail -1)"
+          "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"
+          echo "APK enthält Internet-Recht und Online-Dateien."
+
       - name: APK als Artifact hochladen
         uses: actions/upload-artifact@v4
         with:
@@ -114,7 +130,7 @@ jobs:
             Offizielle Version ${{ github.ref_name }} als Windows-Programm und Android-App.
 
             ### Enthalten
-            - **Windows-Setup** (`Auraland-Setup-*.exe`): Installationsprogramm für Windows 10/11 (64 Bit). Legt eine Desktop-Verknüpfung mit dem Auraland-Icon an.
+            - **Windows-Setup** (`Auraland-Setup-<Version>.exe`): Installationsprogramm für Windows 10/11 (64 Bit). Legt eine Desktop-Verknüpfung mit dem Auraland-Icon an.
             - **Android-App** (`app-debug.apk`): Debug-APK für Android. Zum Installieren auf dem Handy muss die Installation aus unbekannten Quellen erlaubt sein.
 
             ### Funktionen

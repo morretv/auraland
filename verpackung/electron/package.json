@@ -1,6 +1,6 @@
 {
   "name": "auraland-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Auraland – Monster-Sammel-Rollenspiel (Windows-Programm mit Electron)",
   "main": "main.js",
   "author": "Auraland",
