@@ -1,6 +1,6 @@
 /* Auraland – Grafik-Epochen und Kartenwachstum.
    Mit jedem erreichten Orden wechselt der Look des Spiels:
-   0 Orden: Gen 1–2 (Game-Boy-Klassik)      1–2 Orden: Gen 4–5 (DS)
+   0 Orden: Gen 1–2 (Game-Boy-Color)         1–2 Orden: Gen 4–5 (DS)
    3 Orden: Gen 6 (3DS)                      4–6 Orden: Gen 7 (Insel-Sonnenlicht)
    7–8 Orden: Gen 8 (HD-Kristall)
    Außerdem wächst die Karte rechts und unten mit jeder Stufe.
@@ -13,11 +13,11 @@
   /* ---------- Die fünf Grafikstufen ---------- */
   AL.STUFEN = [
     {
-      nr: 0, gen: 'Gen 1–2', name: 'Game-Boy-Klassik',
-      kurz: 'GB-Klassik', farbe: '#9bbc0f',
+      nr: 0, gen: 'Gen 1–2', name: 'Game-Boy-Color',
+      kurz: 'GB-Farben', farbe: '#9bbc0f',
       texte: [
-        'Vier Grüntöne, grobe Pixel und ein feines LCD-Raster.',
-        'Die Welt wirkt wie auf einem alten Handheld: schlicht, mutig, klar.',
+        'Grobe Pixel und ein feines LCD-Raster, aber mit Farben wie auf dem Game Boy Color.',
+        'Gras, Wasser, Dächer und Figuren bleiben klar zu erkennen.',
         'Diese Epoche gilt bis zum ersten Orden.'
       ]
     },
@@ -125,9 +125,14 @@
   function klemme(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   /* ---------- Farbtransformationen je Stufe ---------- */
-  // Gen 1–2: vier Grüntöne mit Bayer-Dithering (Game-Boy-Palette).
-  var GB_PAL = [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]];
+  // Gen 1–2: Game-Boy-Color-Look – grobe 4-Stufen-Farben je Kanal, aber bunt.
+  // So bleiben Wiese, Wasser, Dächer und Figuren unterscheidbar.
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  var STUFE4 = [26, 94, 166, 238];
+  function stufe4(v) {
+    var k = Math.round(klemme(v, 0, 255) / 85);
+    return STUFE4[k < 0 ? 0 : k > 3 ? 3 : k];
+  }
 
   function paletteGB(img, w, h) {
     var d = img.data;
@@ -135,12 +140,17 @@
       for (var x = 0; x < w; x++) {
         var i = (y * w + x) * 4;
         if (d[i + 3] === 0) continue;
-        var lum = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-        var dith = ((BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5) * 60;
-        var idx = Math.floor((lum + dith) / 64);
-        if (idx < 0) idx = 0; else if (idx > 3) idx = 3;
-        var p = GB_PAL[idx];
-        d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = 255;
+        var r = d[i], g = d[i + 1], b = d[i + 2];
+        // Sättigung anheben, damit die Farben kräftig und klar bleiben.
+        var grau = r * 0.299 + g * 0.587 + b * 0.114;
+        r = grau + (r - grau) * 1.28;
+        g = grau + (g - grau) * 1.28;
+        b = grau + (b - grau) * 1.28;
+        // Leichte warme Retro-Tönung.
+        r = r * 0.98 + 6; g = g * 1.01 + 6; b = b * 0.94 + 2;
+        // Feines Dithering vor der 4-Stufen-Rasterung.
+        var dith = ((BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.5) * 26;
+        d[i] = stufe4(r + dith); d[i + 1] = stufe4(g + dith); d[i + 2] = stufe4(b + dith); d[i + 3] = 255;
       }
     }
   }
@@ -371,7 +381,7 @@
       // 4) Stil-Overlays.
       if (stufe === 0) {
         if (art !== 'titel' && art !== 'menue') {
-          zeichneRaster(ctx, B, H, 3, 0.045, '#0b1f0b');
+          zeichneRaster(ctx, B, H, 3, 0.045, '#101418');
           // leichte Randabdunklung wie bei einem alten LCD
           zeichneVignette(ctx, B, H, 0.10);
         }
@@ -404,7 +414,7 @@
     if (!ctx) return;
     var s = AL.STUFEN[klemme(Math.floor(Number(stufe) || 0), 0, 4)];
     var farben = {
-      0: ['#9bbc0f', '#8bac0f', '#306230', '#0f380f'],
+      0: ['#a8dcff', '#7fc96a', '#5aa64b', '#3f6aa8'],
       1: ['#8fc3dd', '#5d94b8', '#3f6f8a', '#213f5c'],
       2: ['#ffd08a', '#f39a5a', '#7cba6a', '#2b4a6a'],
       3: ['#ffe08a', '#ff9e4a', '#4fc3a1', '#244a6e'],
@@ -429,7 +439,7 @@
     ctx.fillStyle = farben[2];
     ctx.fillRect(x, y + h * 0.78, w, h * 0.22);
     if (s.nr === 0) {
-      ctx.globalAlpha = 0.22; ctx.fillStyle = '#0b1f0b';
+      ctx.globalAlpha = 0.22; ctx.fillStyle = '#101418';
       for (var lx = x; lx < x + w; lx += 2) ctx.fillRect(lx, y, 1, h);
       for (var ly = y; ly < y + h; ly += 2) ctx.fillRect(x, ly, w, 1);
     } else if (s.nr <= 2) {

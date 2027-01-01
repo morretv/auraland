@@ -273,7 +273,7 @@
 
   AL.textBreite = function (str, groesse) {
     var b = groesse || 1;
-    return String(str).length * (AL.ZEICHEN_B - 1) * b;
+    return String(str).length * AL.ZEICHEN_B * b;
   };
 
   /* Zeichnet Text. opt: {farbe, groesse, schatten, ausricht:'links'|'mitte'|'rechts', maxBreite}

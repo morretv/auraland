@@ -693,14 +693,22 @@
     }
 
     ctx.restore();
+  }
+
+  /* ---------- Schrift-HUD der Welt (wird nach dem Grafikstil gezeichnet,
+     damit die Schrift in jeder Epoche scharf und gut lesbar bleibt) ---------- */
+  AL.weltHudZeichnen = function (ctx) {
+    var W = AL.W, S = AL.S;
+    if (!W || !S) return;
+    var map = W.map;
 
     // Kopfzeile oben links (Kapitel und Ort)
     var text = AL.kapitelName(S.kapitel) + ' · ' + (map.name || '');
     var tw = AL.textBreite(text, 1) + 16;
-    ctx.save(); ctx.globalAlpha = 0.86;
+    ctx.save(); ctx.globalAlpha = 0.90;
     AL.platte(ctx, 6, 6, tw, 18, { oben: '#263058', unten: '#161c38', rand: 'rgba(127,214,232,0.6)', holz: '#a9743f' });
     ctx.restore();
-    AL.text(ctx, text, 14, 11, { farbe: '#e9f2ff' });
+    AL.text(ctx, text, 14, 11, { farbe: '#ffffff', schatten: '#0b0f22' });
 
     // Epochen- und Modus-Anzeige oben rechts
     if (AL.stilInfo) {
@@ -711,10 +719,10 @@
       else if (AL.OPT.koop) badges += ' · Koop';
       var btw = AL.textBreite(badges, 1) + 16;
       var btx = AL.B - btw - 6;
-      ctx.save(); ctx.globalAlpha = 0.86;
+      ctx.save(); ctx.globalAlpha = 0.90;
       AL.platte(ctx, btx, 6, btw, 18, { oben: '#263058', unten: '#161c38', rand: si.farbe || 'rgba(127,214,232,0.6)', holz: '#a9743f' });
       ctx.restore();
-      AL.text(ctx, badges, btx + 8, 11, { farbe: '#fff3c4' });
+      AL.text(ctx, badges, btx + 8, 11, { farbe: '#fff3c4', schatten: '#0b0f22' });
     }
 
     // Bildschirmeffekte
@@ -724,7 +732,7 @@
     if (AL.effekte.schrei > AL.zeit) {
       ctx.save(); ctx.globalAlpha = 0.25 * (AL.effekte.schrei - AL.zeit) / 900; ctx.fillStyle = '#3a0f1a'; ctx.fillRect(0, 0, AL.B, AL.H); ctx.restore();
     }
-  }
+  };
 
   /* ---------- Titelbildschirm ---------- */
   function titelZeichnen(ctx) {
@@ -909,12 +917,16 @@
     } else if (AL.KAMPF) {
       AL.kampfZeichnen(CTX);
       if (AL.stilAnwenden) AL.stilAnwenden(CTX, 'kampf');
+      // Kampf-Text (Namen, Werte, Befehle) erst nach dem Stil zeichnen: bleibt scharf.
+      if (AL.kampfHudZeichnen) AL.kampfHudZeichnen(CTX);
     } else {
       weltZeichnen(CTX);
       if (AL.stilAnwenden) AL.stilAnwenden(CTX, 'welt');
       if (AL.dimAktiv) {
         CTX.fillStyle = 'rgba(8,8,22,0.55)'; CTX.fillRect(0, 0, AL.B, AL.H);
       }
+      // Kopfzeile und Hinweise erst nach dem Stil zeichnen: bleibt scharf.
+      if (AL.weltHudZeichnen) AL.weltHudZeichnen(CTX);
     }
     AL.zeichneOverlay(CTX);
   }

@@ -934,6 +934,19 @@
       if (K.fang.phase === 'wurf') { ctx.save(); ctx.translate(kx, ky); ctx.rotate(fp * 6); kristallForm(ctx, 0, 0, 1); ctx.restore(); }
     }
 
+    ctx.restore();
+  };
+
+  /* ---------- Kampf-Text (wird nach dem Grafikstil gezeichnet,
+     damit Namen, Werte und Befehle in jeder Epoche scharf bleiben) ---------- */
+  AL.kampfHudZeichnen = function (ctx) {
+    var K = AL.KAMPF;
+    if (!K) return;
+    var jetzt = AL.zeit;
+    var S = AL.S;
+    var ich = S.team[K.si], er = K.gegner[K.gi];
+    var erX = 352, erY = 118, ichX = 122, ichY = 168;
+
     // Schadenszahlen
     K.zahlen = K.zahlen.filter(function (z) { return jetzt - z.t0 < 800; });
     for (var zi = 0; zi < K.zahlen.length; zi++) {
@@ -941,26 +954,24 @@
       var zp = (jetzt - z.t0) / 800;
       var zx = z.seite === 'er' ? erX : ichX;
       var zy = (z.seite === 'er' ? erY - 46 : ichY - 46) - zp * 26;
+      ctx.save();
       ctx.globalAlpha = 1 - zp * zp;
       AL.text(ctx, String(z.wert), zx, zy, { farbe: z.farbe, groesse: 2, ausricht: 'mitte', schatten: '#141220' });
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
     // Info-Boxen
     zeichneInfo(ctx, 10, 8, er, K.hpEr, false, K.art !== 'wild' ? K.name : null, null);
-    var meineDat = AL.WESEN[ich.id - 1];
     var xpAnteil = ich.lv >= 60 ? 1 : ich.ep / AL.epBenoetigt(ich.lv);
     zeichneInfo(ctx, 256, 146, ich, K.hpIch, true, null, xpAnteil);
-    void meineDat;
 
     // Statusanzeige (kleine Plakette)
-    if (er.status) AL.text(ctx, AL.STATUS_NAMEN[er.status], 190, 14, { farbe: '#ffd166' });
-    if (ich.status) AL.text(ctx, AL.STATUS_NAMEN[ich.status], 436, 152, { farbe: '#ffd166', ausricht: 'rechts' });
+    if (er.status) AL.text(ctx, AL.STATUS_NAMEN[er.status], 190, 14, { farbe: '#ffd166', schatten: '#141220' });
+    if (ich.status) AL.text(ctx, AL.STATUS_NAMEN[ich.status], 436, 152, { farbe: '#ffd166', ausricht: 'rechts', schatten: '#141220' });
 
     // Befehlsleiste unten
     zeichneLeiste(ctx, K, ich, er);
 
-    ctx.restore();
     // Weißes Aufblitzen bei Entwicklung
     if (K.flashBis > jetzt) {
       ctx.save(); ctx.globalAlpha = 0.5 * (K.flashBis - jetzt) / 600; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, AL.B, AL.H); ctx.restore();

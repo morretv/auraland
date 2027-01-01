@@ -49,7 +49,7 @@ spielt Spieler 1 wie gewohnt mit W A S D und E/Z/F.
 
 | Bereich | Umsetzung |
 |---|---|
-| Grafik-Epochen | 0 Orden: Gen 1–2 (Game-Boy-Grün, 240×135, LCD-Raster) · 1–2 Orden: Gen 4–5 (DS-Look, kühl, feine Scanlines) · 3 Orden: Gen 6 (3DS-Glanz, warm, Bloom) · 4–6 Orden: Gen 7 (Goldlicht, Vignette) · 7–8 Orden: Gen 8 (HD-Kristall, scharf, Bloom) |
+| Grafik-Epochen | 0 Orden: Gen 1–2 (Game-Boy-Color, bunte Pixel, 240×135, LCD-Raster) · 1–2 Orden: Gen 4–5 (DS-Look, kühl, feine Scanlines) · 3 Orden: Gen 6 (3DS-Glanz, warm, Bloom) · 4–6 Orden: Gen 7 (Goldlicht, Vignette) · 7–8 Orden: Gen 8 (HD-Kristall, scharf, Bloom) |
 | Kartenwachstum | Bei jeder neuen Epoche wächst die Karte rechts und unten (5×4 Kacheln pro Stufe, z. B. Blütenhain 46×28 → 66×44). Alte Koordinaten bleiben gültig. Neue Flächen, hohes Gras, Wege und Gegenstände kommen dazu. |
 | Wechsel | Der Stil wechselt in dem Moment, in dem ein Orden vergeben wird. Nach dem Dialog (Arena verlassen) sieht man die neue Epoche, ein Banner meldet „Neue Grafik-Epoche“, die Karte ist gewachsen. |
 | Heimat-Epochen | Jedes der 400 Auramon hat eine feste Heimat-Epoche (ID-Muster `(ID−1) mod 5`). Im Wildwuchs erscheinen nur Arten der aktuellen Epoche. Jede Wildkarte hat in allen fünf Epochen passende Arten. Riolu (Gen 4) bleibt als Startpartner die Ausnahme. |
@@ -162,7 +162,7 @@ Stelle, Hüpfer bei Kindern, mitwippendes Dialogporträt; der Mitlauf-Partner fo
 Spur und wippt beim Laufen.
 
 **Epochen- und Kartenlogik:** `spiel/engine/stil.js` rechnet das laufende Bild in einen
-Puffer, färbt es um (Game-Boy-Palette mit Dithering, DS-Palette, 3DS-Wärme, Gen-7-Gold,
+Puffer, färbt es um (Game-Boy-Color-Palette mit 4 Farbstufen je Kanal und Dithering, DS-Palette, 3DS-Wärme, Gen-7-Gold,
 HD-Schärfung) und legt Raster, Scanlines, Bloom, Warmlicht oder Vignette darüber. Die
 Overlays (Dialoge, Menüs, Toasts) werden danach gezeichnet und bleiben scharf.
 `AL.stilKarteErweitern(karte, stufe)` erzeugt eine tiefe Kopie der Karte, öffnet 1–2
@@ -289,7 +289,7 @@ Der F9-Spielzeitmesser zählt die echte Zeit mit.
 Die vollständige Anleitung steht in `verpackung/ANLEITUNG.md`.
 
 **Windows:** `bash verpackung/baue_exe.sh` (auf Windows in Git Bash). Auf einem
-Windows-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.0.1.exe`. Auf
+Windows-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.0.2.exe`. Auf
 Linux baut das Skript ohne Wine automatisch das portable ZIP
 `verpackung/electron/dist/Auraland-Windows-x64.zip`.
 
@@ -305,12 +305,12 @@ stehen `"buildResources": "build"` und `"win.icon": "build/icon.ico"`. Der
 auf Knopfdruck beides. Die fertigen Dateien liegen unter **Actions → Lauf → Artifacts**
 (`Auraland-Windows-EXE` und `Auraland-Android-APK`).
 
-**Release bauen:** Ein Versions-Tag wie `v1.0.1` startet denselben Bau und legt
+**Release bauen:** Ein Versions-Tag wie `v1.0.2` startet denselben Bau und legt
 zusätzlich automatisch ein GitHub-Release mit EXE und APK an:
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
 Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
@@ -346,7 +346,7 @@ Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
 - **APK/EXE** werden über GitHub Actions gebaut (siehe Abschnitt 11). Das alte portable
   ZIP unter `verpackung/electron/dist/` enthält einen früheren Stand.
 - **Seiten-Cache:** Nach eigenen Änderungen an Dateien in `spiel/` die Versionszahl in
-  `spiel/index.html` erhöhen (aktuell `?v=11`).
+  `spiel/index.html` erhöhen (aktuell `?v=14`).
 
 ## 13. Herkunft und Rechte
 
