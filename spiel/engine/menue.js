@@ -526,7 +526,9 @@
     try {
       for (;;) {
         var S = AL.S;
-        var eintraege = ['Team', 'Beutel', 'Auradex', 'Logbuch', 'Hilfe', 'Speichern', 'Laden', 'Optionen', 'Steuerung', 'Zum Titel', 'Zurück'];
+        var eintraege = ['Team', 'Beutel', 'Auradex', 'Logbuch', 'Hilfe', 'Speichern', 'Laden', 'Optionen', 'Steuerung'];
+        if (AL.adminAktiv && AL.adminAktiv()) eintraege.push('Admin-Reise');
+        eintraege.push('Zum Titel', 'Zurück');
         var wahl = await AL.auswahl(eintraege, {
           titel: AL.kapitelName(S.kapitel) + ' · ' + S.geld + ' Münzen · ' + AL.zeitText(S.spielzeit),
           x: 140, y: 26, w: 200, abbruch: true
@@ -542,7 +544,12 @@
         else if (tat === 'Optionen') await AL.optionenMenue();
         else if (tat === 'Steuerung') {
           await AL.erzaehlen('Laufen: Pfeiltasten oder W A S D. Rennen: Shift halten. Bestätigen/Reden: Enter, Leertaste, E oder Z. Zurück: Esc oder X. Menü: Tab oder M. Die Taste F9 blendet für Tests einen Spielzeitmesser ein.');
+        } else if (tat === 'Admin-Reise') {
+          var adminErg = await AL.adminMenue();
+          if (adminErg === 'ende') { AL.dimAktiv = false; AL.zurTitel(); return; }
+          if (adminErg === 'reise') return;
         } else if (tat === 'Speichern') {
+          if (AL.adminAktiv && AL.adminAktiv()) { await AL.erzaehlen('Im Admin-Zugang kann nicht gespeichert werden. Der Zugang gilt nur einmal und verändert keine normalen Spielstände.'); continue; }
           var slot = await AL.slotWaehlen('Auf welchen Platz speichern?', true);
           if (slot > 0) {
             S.autoSlot = slot;
@@ -551,6 +558,7 @@
             else AL.toast('Speichern nicht möglich (Browser-Speicher voll?).', '#ffb3a0');
           }
         } else if (tat === 'Laden') {
+          if (AL.adminAktiv && AL.adminAktiv()) { await AL.erzaehlen('Im Admin-Zugang kann nicht geladen werden. Beende zuerst den Admin-Zugang.'); continue; }
           var lslot = await AL.slotWaehlen('Welchen Platz laden?', false);
           if (lslot > 0) {
             if (AL.laden(lslot)) {
@@ -561,8 +569,13 @@
             } else await AL.erzaehlen('Dieser Platz ist leer oder beschädigt.');
           }
         } else if (tat === 'Zum Titel') {
-          var ja = await AL.auswahl(['Ja, zum Titel (wird gespeichert)', 'Nein'], { titel: 'Zum Titelbildschirm?', x: 110, y: 100, w: 260, abbruch: true });
-          if (ja === 0) { AL.dimAktiv = false; AL.zurTitel(); return; }
+          if (AL.adminAktiv && AL.adminAktiv()) {
+            var jaA = await AL.auswahl(['Ja, Admin beenden', 'Nein'], { titel: 'Admin-Zugang beenden? Der Code ist danach verbraucht.', x: 66, y: 100, w: 348, abbruch: true });
+            if (jaA === 0) { AL.adminBeenden(); AL.toast('Admin-Zugang beendet. Der Code ist verbraucht.', '#ffd166'); AL.dimAktiv = false; AL.zurTitel(); return; }
+          } else {
+            var ja = await AL.auswahl(['Ja, zum Titel (wird gespeichert)', 'Nein'], { titel: 'Zum Titelbildschirm?', x: 110, y: 100, w: 260, abbruch: true });
+            if (ja === 0) { AL.dimAktiv = false; AL.zurTitel(); return; }
+          }
         }
       }
     } finally {

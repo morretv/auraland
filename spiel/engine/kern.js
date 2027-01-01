@@ -35,6 +35,9 @@
     return k;
   }
   window.addEventListener('keydown', function (e) {
+    // Texteingaben (z. B. Admin-Code oder Raumcode) nicht als Spieltasten lesen.
+    var ziel = e.target;
+    if (ziel && (ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.isContentEditable)) return;
     var c = tastencode(e);
     if (c === 'ArrowUp' || c === 'ArrowDown' || c === 'ArrowLeft' || c === 'ArrowRight' ||
         c === 'Space' || c === 'Tab' || c === 'F9') e.preventDefault();

@@ -4,8 +4,10 @@ Ein vollständiges Monster-Sammel-Rollenspiel im Browser, entstanden aus dem Pro
 `auraland.html`. Das Spiel selbst läuft offline und ohne fremde Bilder, Schriften oder
 Tondateien: Die Grafik wird mit Zeichenfunktionen erzeugt, die Musik mit einem
 Klangerzeuger im Browser. Die Grafik wechselt mit den Orden durch fünf Epochen
-(Gen 1–2 bis Gen 8), und die Karten wachsen bei jedem Epochenwechsel. Für den
-Online-Multiplayer wird eine Internetverbindung benötigt.
+(Gen 1–2 bis Gen 8), und die Karten wachsen bei jedem Epochenwechsel. Ab Gen 6
+(3 Orden) wird die Oberwelt als echte 3D-Welt mit WebGL gerendert, und auch der
+Kampf findet in einer 3D-Arena statt. Für den Online-Multiplayer wird eine
+Internetverbindung benötigt. Jedes Release hat einen einmaligen Admin-Zugang.
 
 ## 1. Schnellstart
 
@@ -50,6 +52,9 @@ spielt Spieler 1 wie gewohnt mit W A S D und E/Z/F.
 | Bereich | Umsetzung |
 |---|---|
 | Grafik-Epochen | 0 Orden: Gen 1–2 (Game-Boy-Color, bunte Pixel, 240×135, LCD-Raster) · 1–2 Orden: Gen 4–5 (DS-Look, kühl, feine Scanlines) · 3 Orden: Gen 6 (3DS-Glanz, warm, Bloom) · 4–6 Orden: Gen 7 (Goldlicht, Vignette) · 7–8 Orden: Gen 8 (HD-Kristall, scharf, Bloom) |
+| 3D ab Gen 6 | Ab 3 Orden zeichnet `spiel/engine/gl3d.js` die Oberwelt mit WebGL als echte 3D-Welt: schräge Verfolgerkamera, Häuser mit Dächern, Bäume, Felsen, Kristalle, bewegtes Wasser, Figuren und Auramon als Low-Poly-Modelle, Sonne, Wolken, Licht und Nebel. Die 2D-Oberfläche bleibt für Gen 1–5 erhalten. |
+| 3D-Kampf ab Gen 6 | Ab 3 Orden spielt auch der Kampf in einer 3D-Arena: zwei runde Plattformen, Landschaft je nach Gegend (Bäume, Felsen, Wasser, Kristalle), die beiden Auramon als 3D-Modelle mit Angriffs- und Trefferanimation, Held am Rand. Die Befehlsleiste bleibt scharf darüber. |
+| Admin-Zugang | Einmal-Code pro Release (siehe eigener Abschnitt). Alle 8 Orden, alle 400 Auramon in Team und Truhe, alle Gegenstände und eine Weltreise zu allen Karten. Nach dem Verlassen ist der Zugang für diese Version verbraucht; Speichern und Laden sind im Admin-Zugang gesperrt. |
 | Kartenwachstum | Bei jeder neuen Epoche wächst die Karte rechts und unten (5×4 Kacheln pro Stufe, z. B. Blütenhain 46×28 → 66×44). Alte Koordinaten bleiben gültig. Neue Flächen, hohes Gras, Wege und Gegenstände kommen dazu. |
 | Wechsel | Der Stil wechselt in dem Moment, in dem ein Orden vergeben wird. Nach dem Dialog (Arena verlassen) sieht man die neue Epoche, ein Banner meldet „Neue Grafik-Epoche“, die Karte ist gewachsen. |
 | Heimat-Epochen | Jedes der 400 Auramon hat eine feste Heimat-Epoche (ID-Muster `(ID−1) mod 5`). Im Wildwuchs erscheinen nur Arten der aktuellen Epoche. Jede Wildkarte hat in allen fünf Epochen passende Arten. Riolu (Gen 4) bleibt als Startpartner die Ausnahme. |
@@ -60,6 +65,26 @@ spielt Spieler 1 wie gewohnt mit W A S D und E/Z/F.
 | Musik | Alle 17 Stücke neu komponiert, dazu 4 neue (`nebel`, `wolke`, `sonne`, `tiefe`). Eigenständige Originalkompositionen mit Melodie, Gegenstimme, Bass, Arpeggio und Schlagzeug – keine Pokémon-Melodien und keine Tondateien. |
 | Desktop-Logo | Neues Auraland-Icon (Aurakristall mit Goldring): `verpackung/electron/build/icon.ico` (16–256 px), `icon.png`, sowie `spiel/icon.png` als Favicon. Electron-Builder nutzt das Icon für die EXE und Desktop-Verknüpfung. |
 | Mehr Story | Zwei optionale Nebenkampagnen in 12 neuen Karten (siehe Abschnitt 4). |
+
+### Admin-Zugang (einmal pro Release)
+
+Jedes Release hat genau einen Admin-Code. Er wird im Titelmenü unter
+„Admin-Zugang“ eingegeben. Der Code für **Version 1.1.0** lautet:
+
+```
+AURA-1.1.0-19Y8OT
+```
+
+Im Admin-Zugang hat man alle 8 Orden, alle 400 Auramon (6 im Team, 400 in der Truhe,
+alle im Auradex), alle Gegenstände, 999.999 Aura-Münzen und Kapitel 8. Im Pausenmenü
+(Tab/M) gibt es den Punkt „Admin-Reise“: Er führt zu allen Karten der Welt
+(Hauptweg, Nebenkampagnen und Kristallmarkt). Über „Admin beenden“ oder „Zum Titel“
+verlässt man den Zugang.
+
+**Einmalig:** Beim Betreten wird der Code für diese Version dauerhaft verbraucht.
+Nach dem Verlassen erscheint „Admin-Zugang“ nicht mehr im Titelmenü, und derselbe Code
+wird abgelehnt. Ein neues Release bringt einen neuen Code. Im Admin-Zugang sind
+Speichern und Laden gesperrt, damit kein normaler Spielstand verändert wird.
 
 ### Online-Multiplayer im Einzelnen
 
@@ -165,6 +190,10 @@ Spur und wippt beim Laufen.
 Puffer, färbt es um (Game-Boy-Color-Palette mit 4 Farbstufen je Kanal und Dithering, DS-Palette, 3DS-Wärme, Gen-7-Gold,
 HD-Schärfung) und legt Raster, Scanlines, Bloom, Warmlicht oder Vignette darüber. Die
 Overlays (Dialoge, Menüs, Toasts) werden danach gezeichnet und bleiben scharf.
+Ab Gen 6 (3 Orden) übernimmt `spiel/engine/gl3d.js` die Oberwelt und den Kampf: ein
+eigener WebGL-1-Renderer ohne Bibliothek mit Licht, Nebel, Wasserwellen, Low-Poly-
+Gelände, Häusern, Bäumen, Figuren und Auramon-Modellen. Die Epochen unterscheiden
+sich dabei auch im 3D-Licht (Gen 6 warm, Gen 7 golden, Gen 8 kühl und klar).
 `AL.stilKarteErweitern(karte, stufe)` erzeugt eine tiefe Kopie der Karte, öffnet 1–2
 sichere Zugänge am alten Rand und hängt rechts/unten neue Fläche mit Gras, Wegen und
 Gegenständen an. Das Original in `AL.KARTEN` bleibt unverändert.
@@ -175,7 +204,7 @@ Gegenständen an. Das Original in `AL.KARTEN` bleibt unverändert.
 spiel/                    das fertige Spiel (Browser)
   index.html, style.css   Einstieg, Favicon, Bildschirmsteuerung für Handy
   icon.png                neues Auraland-Icon (Favicon)
-  engine/                 kern, gfx, stil, kampf, spiel, menue, welt, online (klassische Skripte, laufen per file://)
+  engine/                 kern, gfx, stil, gl3d (WebGL-3D), kampf, spiel, menue, admin, welt, online (klassische Skripte, laufen per file://)
   netz/peerjs.min.js      PeerJS 1.5.5 (MIT-Lizenz) für die direkte WebRTC-Verbindung, lokal eingebunden
   daten/                  wesen.js (400 Auramon + Riolu), karten.js (18 Karten), geschichte.js,
                           erweiterung.js (Nebenkampagne 1), erweiterung2.js (Nebenkampagne 2)
@@ -289,7 +318,7 @@ Der F9-Spielzeitmesser zählt die echte Zeit mit.
 Die vollständige Anleitung steht in `verpackung/ANLEITUNG.md`.
 
 **Windows:** `bash verpackung/baue_exe.sh` (auf Windows in Git Bash). Auf einem
-Windows-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.0.2.exe`. Auf
+Windows-Rechner entsteht `verpackung/electron/dist/Auraland-Setup-1.1.0.exe`. Auf
 Linux baut das Skript ohne Wine automatisch das portable ZIP
 `verpackung/electron/dist/Auraland-Windows-x64.zip`.
 
@@ -305,12 +334,12 @@ stehen `"buildResources": "build"` und `"win.icon": "build/icon.ico"`. Der
 auf Knopfdruck beides. Die fertigen Dateien liegen unter **Actions → Lauf → Artifacts**
 (`Auraland-Windows-EXE` und `Auraland-Android-APK`).
 
-**Release bauen:** Ein Versions-Tag wie `v1.0.2` startet denselben Bau und legt
+**Release bauen:** Ein Versions-Tag wie `v1.1.0` startet denselben Bau und legt
 zusätzlich automatisch ein GitHub-Release mit EXE und APK an:
 
 ```bash
-git tag v1.0.2
-git push origin v1.0.2
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
@@ -346,7 +375,7 @@ Die Dateien stehen dann unter **GitHub → Releases** zum Herunterladen bereit.
 - **APK/EXE** werden über GitHub Actions gebaut (siehe Abschnitt 11). Das alte portable
   ZIP unter `verpackung/electron/dist/` enthält einen früheren Stand.
 - **Seiten-Cache:** Nach eigenen Änderungen an Dateien in `spiel/` die Versionszahl in
-  `spiel/index.html` erhöhen (aktuell `?v=14`).
+  `spiel/index.html` erhöhen (aktuell `?v=15`).
 
 ## 13. Herkunft und Rechte
 

@@ -841,6 +841,10 @@
       var st = (K.shake - jetzt) / 260;
       ctx.translate(Math.round((Math.random() * 2 - 1) * 4 * st), Math.round((Math.random() * 2 - 1) * 3 * st));
     }
+    // Ab Gen 6 (3 Orden) wird der Kampf in einer echten 3D-Arena gezeigt.
+    if (AL.gl3d && AL.gl3d.aktiv() && AL.stilAktuell && AL.stilAktuell() >= 2) {
+      if (AL.gl3d.zeichneKampf(ctx, K)) { ctx.restore(); return; }
+    }
     zeichneHintergrund(ctx, K.hintergrund, jetzt);
 
     // Animationsfortschritt

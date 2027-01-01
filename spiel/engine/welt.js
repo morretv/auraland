@@ -541,6 +541,11 @@
   function weltZeichnen(ctx) {
     var W = AL.W, S = AL.S;
     if (!W) return;
+    // Ab Gen 6 (3 Orden) zeichnet der WebGL-Renderer die Oberwelt als echte 3D-Welt.
+    var stufe3d = W.stufe != null ? W.stufe : (AL.stilAktuell ? AL.stilAktuell() : 0);
+    if (stufe3d >= 2 && AL.gl3d && AL.gl3d.aktiv()) {
+      if (AL.gl3d.zeichneWelt(ctx, W, S)) return;
+    }
     var map = W.map, biome = map.biome || 'wiese';
     var frame = Math.floor(AL.zeit / 420);
     var mw = W.breite * AL.K, mh = W.hoehe * AL.K;
@@ -784,7 +789,9 @@
     while (AL.modus === 'titel') {
       var eintraege = ['Neues Spiel'];
       if (AL.letzterSlot) eintraege.push('Weiterspielen');
-      eintraege.push('Neues Spiel – Soul-Link', 'Lokaler Koop (2 Spieler): ' + (AL.OPT.koop ? 'An' : 'Aus'), 'Online-Multiplayer' + (AL.NET && AL.NET.raumCode ? ' (Raum ' + AL.NET.raumCode + ')' : ''), 'Optionen', 'Steuerung');
+      eintraege.push('Neues Spiel – Soul-Link', 'Lokaler Koop (2 Spieler): ' + (AL.OPT.koop ? 'An' : 'Aus'), 'Online-Multiplayer' + (AL.NET && AL.NET.raumCode ? ' (Raum ' + AL.NET.raumCode + ')' : ''));
+      if (!(AL.adminVerbraucht && AL.adminVerbraucht())) eintraege.push('Admin-Zugang');
+      eintraege.push('Optionen', 'Steuerung');
       var wahl = await AL.auswahl(eintraege, { titel: 'Auraland', x: 32, y: 152, w: 416, spalten: 2, abbruch: false });
       var text = eintraege[wahl];
       if (text === 'Neues Spiel' || text === 'Neues Spiel – Soul-Link') {
@@ -811,6 +818,20 @@
         AL.OPT.koop = !AL.OPT.koop;
         AL.optionenSpeichern();
         AL.toast(AL.OPT.koop ? 'Lokaler Multiplayer an: Spieler 2 mit Pfeiltasten + Enter, Spieler 1 mit WASD + E.' : 'Lokaler Multiplayer aus.', '#9fe8ff');
+      } else if (text === 'Admin-Zugang') {
+        var code = await AL.adminCodeAbfragen();
+        if (code == null) continue;
+        if (!AL.adminCodePruefen(code)) {
+          if (AL.AUDIO) AL.AUDIO.sfx('fehler');
+          await AL.erzaehlen('Dieser Admin-Code ist falsch oder gehört nicht zu Version ' + AL.VERSION + '.');
+          continue;
+        }
+        if (!AL.adminStarten()) {
+          await AL.erzaehlen('Der Admin-Zugang für Version ' + AL.VERSION + ' wurde bereits benutzt. Jedes Release hat nur einen einmaligen Zugang.');
+          continue;
+        }
+        AL.S.karte = 'lindenfurt'; AL.S.tx = 19; AL.S.ty = 18; AL.S.blick = 'down';
+        await spielStarten('admin');
       } else if (text === 'Optionen') {
         await AL.optionenMenue();
       } else if (text === 'Steuerung') {
@@ -850,7 +871,9 @@
     AL.schrittSperre = 4;
     AL.heldGestik = null;
     await AL.bilder(2);
-    if (neu) {
+    if (neu === 'admin') {
+      AL.toast('Admin-Zugang aktiv: alle Welten, alle 400 Auramon, alle Orden!', '#ffd166');
+    } else if (neu) {
       // Der Eröffnungstrigger wird sofort ausgelöst und als erledigt markiert.
       var map = AL.KARTEN[S.karte];
       var tr = map.trigger || [];

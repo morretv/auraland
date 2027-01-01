@@ -137,6 +137,9 @@ jobs:
             - 30 Karten, 400 Auramon + Riolu, Prolog und 8 Kapitel mit Arenen und Kapitelbossen.
             - Zwei optionale Nebenkampagnen („Der Klang der vier Tafeln“, „Die Aura-Meisterschaft“).
             - Grafik-Epochen nach Orden (Gen 1–2 bis Gen 8), wachsende Karten, Heimat-Epochen der Wesen.
+            - Echte 3D-Grafik mit WebGL ab Gen 6 (ab 3 Orden): Oberwelt und Kampf als 3D-Welt mit Kamera, Häusern, Bäumen, Licht und Animationen.
+            - Einmaliger Admin-Zugang pro Release: alle 8 Orden, alle 400 Auramon, alle Gegenstände und eine Weltreise zu allen Karten. Nach dem Verlassen ist der Zugang verbraucht.
+            - Admin-Code für Version 1.1.0: `AURA-1.1.0-19Y8OT` (Eingabe im Titelmenü unter „Admin-Zugang“).
             - Mitlauf-Partner, Soul-Link, lokaler Koop und Online-Multiplayer mit Raumcode.
             - Eigene Musik (21 Stücke, 18 Klänge), neues Desktop-Logo.
 
