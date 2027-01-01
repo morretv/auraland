@@ -9,6 +9,15 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BRANCH = 'freebuff/923babeffbd9ec9e77a07510';
+const TOPIC = 'https://ntfy.sh/auraland-a1-923babe';
+async function melde(text) {
+  const zeile = '[' + new Date().toISOString() + '] ' + text;
+  console.log(zeile);
+  try {
+    await fetch(TOPIC, { method: 'POST', body: zeile.slice(0, 3500), signal: AbortSignal.timeout(5000) });
+  } catch (e) {}
+}
+await melde('Gast-Skript gestartet');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png',
@@ -16,6 +25,7 @@ const MIME = {
 };
 
 // Raumcode frisch aus dem Branch holen (git fetch umgeht CDN-Caches).
+await melde('Suche Raumcode in test_online/params.json ...');
 let params = null;
 for (let i = 0; i < 120; i++) {
   try {
@@ -27,10 +37,10 @@ for (let i = 0; i < 120; i++) {
   await new Promise((r) => setTimeout(r, 2000));
 }
 if (!params) {
-  console.error('FEHLER: Kein Raumcode in test_online/params.json gefunden.');
+  await melde('FEHLER: Kein Raumcode in test_online/params.json gefunden.');
   process.exit(1);
 }
-console.log('Testparameter:', JSON.stringify(params));
+await melde('Testparameter: ' + JSON.stringify(params));
 const relay = !!params.relay;
 
 // Spiel lokal über einen kleinen HTTP-Server bereitstellen.
@@ -49,12 +59,19 @@ const server = http.createServer((req, res) => {
   }
 });
 await new Promise((resolve) => server.listen(8123, '127.0.0.1', resolve));
-console.log('Lokaler Spielserver läuft.');
+await melde('Lokaler Spielserver läuft.');
 
-const browser = await chromium.launch({
-  headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage']
-});
+let browser;
+try {
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage']
+  });
+} catch (e) {
+  await melde('FEHLER Browserstart: ' + String(e && e.stack ? e.stack : e));
+  process.exit(1);
+}
+await melde('Chromium gestartet.');
 const page = await browser.newPage();
 const logs = [];
 page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
@@ -83,11 +100,11 @@ async function aufraeumen(code) {
 }
 
 try {
-  console.log('Lade Spielseite …');
+  await melde('Lade Spielseite …');
   await page.goto('http://127.0.0.1:8123/spiel/index.html?test=' + Date.now(), { waitUntil: 'load', timeout: 60000 });
-  console.log('Spielseite geladen.');
+  await melde('Spielseite geladen.');
   await page.waitForFunction(() => window.AL && AL.NET && AL.NET.gastBeitreten, null, { timeout: 30000 });
-  console.log('AL.NET bereit, trete Raum ' + params.code + ' bei (relay=' + relay + ').');
+  await melde('AL.NET bereit, trete Raum ' + params.code + ' bei (relay=' + relay + ').');
   await page.waitForTimeout(500);
   await page.evaluate((c) => AL.NET.gastBeitreten(c), params.code);
 
@@ -99,10 +116,10 @@ try {
   }
   if (!info || !info.verbunden || info.framesEmpfangen < 6) {
     const status = await page.locator('#online-gast-status').textContent().catch(() => '');
-    console.error('FEHLER: keine Verbindung oder keine Bilder', JSON.stringify({ relay, info, status, logs: logs.slice(-25) }));
+    await melde('FEHLER: keine Verbindung oder keine Bilder ' + JSON.stringify({ relay, info, status, logs: logs.slice(-25) }));
     await aufraeumen(1);
   }
-  console.log('Verbunden, Bilder empfangen: ' + info.framesEmpfangen);
+  await melde('Verbunden, Bilder empfangen: ' + info.framesEmpfangen);
 
   const stats = await page.evaluate(async () => {
     const pc = AL.NET.conn && AL.NET.conn.peerConnection;
@@ -133,13 +150,13 @@ try {
   await page.keyboard.up('ArrowRight');
   await page.waitForTimeout(400);
   const nachher = await page.evaluate(() => AL.NET.info());
-  console.log('ERFOLG', JSON.stringify({ relay, info: nachher, stats, logs: logs.slice(-8) }));
+  await melde('ERFOLG ' + JSON.stringify({ relay, info: nachher, stats, logs: logs.slice(-8) }));
 
   // Verbindung kurz offen halten, damit der Host den Relay-Typ prüfen kann.
   await page.waitForTimeout(Number(params.keepOpenMs || 15000));
   await aufraeumen(0);
 } catch (e) {
-  console.error('FEHLER im Test:', String(e && e.stack ? e.stack : e));
-  console.error('Logs:', JSON.stringify(logs.slice(-25)));
+  await melde('FEHLER im Test: ' + String(e && e.stack ? e.stack : e));
+  await melde('Logs: ' + JSON.stringify(logs.slice(-25)));
   await aufraeumen(1);
 }
